@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { ask, open } from "@tauri-apps/plugin-dialog";
 import type { AppSettings, WorkspaceGroup, WorkspaceInfo } from "@/types";
+import { useTranslation } from "@/i18n";
 import type { GroupedWorkspaces } from "./settingsSectionTypes";
 
 type UseSettingsProjectsSectionArgs = {
@@ -63,6 +64,7 @@ export const useSettingsProjectsSection = ({
   onDeleteWorkspaceGroup,
   onAssignWorkspaceGroup,
 }: UseSettingsProjectsSectionArgs): SettingsProjectsSectionProps => {
+  const { t } = useTranslation();
   const [groupDrafts, setGroupDrafts] = useState<Record<string, string>>({});
   const [newGroupName, setNewGroupName] = useState("");
   const [groupError, setGroupError] = useState<string | null>(null);
@@ -151,14 +153,22 @@ export const useSettingsProjectsSection = ({
       groupedWorkspaces.find((entry) => entry.id === group.id)?.workspaces ?? [];
     const detail =
       groupProjects.length > 0
-        ? `\n\nProjects in this group will move to "${ungroupedLabel}".`
+        ? t((messages) => messages.settings.projects.deleteGroupDetail, {
+            ungroupedLabel,
+          })
         : "";
-    const confirmed = await ask(`Delete "${group.name}"?${detail}`, {
-      title: "Delete Group",
+    const confirmed = await ask(
+      t((messages) => messages.settings.projects.deleteGroupPrompt, {
+        name: group.name,
+        detail,
+      }),
+      {
+      title: t((messages) => messages.settings.projects.deleteGroupTitle),
       kind: "warning",
-      okLabel: "Delete",
-      cancelLabel: "Cancel",
-    });
+      okLabel: t((messages) => messages.settings.projects.deleteGroupOk),
+      cancelLabel: t((messages) => messages.common.cancel),
+      },
+    );
     if (!confirmed) {
       return;
     }

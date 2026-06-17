@@ -11,13 +11,7 @@ import type {
 } from "@/types";
 import { pushErrorToast } from "@services/toasts";
 import { buildPullRequestReviewPrompt } from "@utils/pullRequestReviewPrompt";
-
-const REVIEW_ACTIONS: PullRequestReviewAction[] = [
-  { id: "pr-review-full", label: "Review PR", intent: "full" },
-  { id: "pr-review-risks", label: "Risk Scan", intent: "risks" },
-  { id: "pr-review-tests", label: "Test Plan", intent: "tests" },
-  { id: "pr-review-summary", label: "Summarize", intent: "summary" },
-];
+import { useTranslation } from "@/i18n";
 
 type UsePullRequestReviewActionsOptions = {
   activeWorkspace: WorkspaceInfo | null;
@@ -58,6 +52,7 @@ export function usePullRequestReviewActions({
   startThreadForWorkspace,
   sendUserMessageToThread,
 }: UsePullRequestReviewActionsOptions) {
+  const { t } = useTranslation();
   const [isLaunchingReview, setIsLaunchingReview] = useState(false);
   const [lastReviewThreadId, setLastReviewThreadId] = useState<string | null>(null);
   const launchInFlightRef = useRef(false);
@@ -92,7 +87,7 @@ export function usePullRequestReviewActions({
             activate: activateThread,
           });
         if (!reviewThreadId) {
-          throw new Error("Failed to start a review thread.");
+          throw new Error(t((messages) => messages.git.failedToStartReviewThread));
         }
 
         const prompt = buildPullRequestReviewPrompt({
@@ -110,7 +105,7 @@ export function usePullRequestReviewActions({
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         pushErrorToast({
-          title: "PR review failed",
+          title: t((messages) => messages.git.prReviewFailed),
           message,
         });
         return null;
@@ -129,10 +124,19 @@ export function usePullRequestReviewActions({
       reviewDeliveryMode,
       sendUserMessageToThread,
       startThreadForWorkspace,
+      t,
     ],
   );
 
-  const reviewActions = useMemo(() => REVIEW_ACTIONS, []);
+  const reviewActions = useMemo<PullRequestReviewAction[]>(
+    () => [
+      { id: "pr-review-full", label: t((messages) => messages.git.reviewPr), intent: "full" },
+      { id: "pr-review-risks", label: t((messages) => messages.git.riskScan), intent: "risks" },
+      { id: "pr-review-tests", label: t((messages) => messages.git.testPlan), intent: "tests" },
+      { id: "pr-review-summary", label: t((messages) => messages.git.summarize), intent: "summary" },
+    ],
+    [t],
+  );
 
   return {
     isLaunchingReview,

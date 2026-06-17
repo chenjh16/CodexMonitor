@@ -6,6 +6,7 @@ import {
   RightPanelCollapseButton,
   RightPanelExpandButton,
 } from "../../layout/components/SidebarToggleControls";
+import { useTranslation } from "@/i18n";
 
 type MainHeaderActionsProps = {
   centerMode: "chat" | "diff";
@@ -24,10 +25,18 @@ export const MainHeaderActions = memo(function MainHeaderActions({
   rightPanelCollapsed,
   sidebarToggleProps,
 }: MainHeaderActionsProps) {
+  const { t } = useTranslation();
+  const dualPanelDiffLabel = t((messages) => messages.navigation.dualPanelDiff);
+  const singleColumnDiffLabel = t((messages) => messages.navigation.singleColumnDiff);
+
   return (
     <>
       {centerMode === "diff" && (
-        <div className="diff-view-toggle" role="group" aria-label="Diff view">
+        <div
+          className="diff-view-toggle"
+          role="group"
+          aria-label={t((messages) => messages.navigation.diffView)}
+        >
           <button
             type="button"
             className={`diff-view-toggle-button${
@@ -35,8 +44,8 @@ export const MainHeaderActions = memo(function MainHeaderActions({
             } ds-tooltip-trigger`}
             onClick={() => onSelectDiffViewStyle("split")}
             aria-pressed={gitDiffViewStyle === "split"}
-            title="Dual-panel diff"
-            data-tooltip="Dual-panel diff"
+            title={dualPanelDiffLabel}
+            data-tooltip={dualPanelDiffLabel}
             data-tooltip-placement="bottom"
             data-tauri-drag-region="false"
           >
@@ -49,8 +58,8 @@ export const MainHeaderActions = memo(function MainHeaderActions({
             } ds-tooltip-trigger`}
             onClick={() => onSelectDiffViewStyle("unified")}
             aria-pressed={gitDiffViewStyle === "unified"}
-            title="Single-column diff"
-            data-tooltip="Single-column diff"
+            title={singleColumnDiffLabel}
+            data-tooltip={singleColumnDiffLabel}
             data-tooltip-placement="bottom"
             data-tauri-drag-region="false"
           >

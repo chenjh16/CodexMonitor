@@ -117,6 +117,14 @@ type EditorContentMetaInput = {
   exists: boolean;
   truncated: boolean;
   isDirty: boolean;
+  labels?: {
+    loading: string;
+    saving: string;
+    notFound: string;
+    truncated: string;
+    save: string;
+    create: string;
+  };
 };
 
 export const buildEditorContentMeta = ({
@@ -125,19 +133,33 @@ export const buildEditorContentMeta = ({
   exists,
   truncated,
   isDirty,
+  labels = {
+    loading: "Loading…",
+    saving: "Saving…",
+    notFound: "Not found",
+    truncated: "Truncated",
+    save: "Save",
+    create: "Create",
+  },
 }: EditorContentMetaInput) => {
-  const status = isLoading ? "Loading…" : isSaving ? "Saving…" : exists ? "" : "Not found";
+  const status = isLoading
+    ? labels.loading
+    : isSaving
+      ? labels.saving
+      : exists
+        ? ""
+        : labels.notFound;
   const metaParts: string[] = [];
   if (status) {
     metaParts.push(status);
   }
   if (truncated) {
-    metaParts.push("Truncated");
+    metaParts.push(labels.truncated);
   }
 
   return {
     meta: metaParts.join(" · "),
-    saveLabel: exists ? "Save" : "Create",
+    saveLabel: exists ? labels.save : labels.create,
     saveDisabled: isLoading || isSaving || !isDirty,
     refreshDisabled: isLoading || isSaving,
   };

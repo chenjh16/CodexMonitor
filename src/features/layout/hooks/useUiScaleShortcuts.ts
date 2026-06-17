@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { useTranslation } from "@/i18n";
 import type { AppSettings } from "../../../types";
 import { clampUiScale, UI_SCALE_STEP } from "../../../utils/uiScale";
 import { isMacPlatform } from "../../../utils/shortcuts";
@@ -23,10 +25,11 @@ export function useUiScaleShortcuts({
   setSettings,
   saveSettings,
 }: UseUiScaleShortcutsOptions): UseUiScaleShortcutsResult {
+  const { t } = useTranslation();
   const uiScale = clampUiScale(settings.uiScale);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
+    if (typeof window === "undefined" || !isTauri()) {
       return;
     }
     getCurrentWebview()
@@ -38,8 +41,14 @@ export function useUiScaleShortcuts({
     return isMacPlatform() ? "Cmd" : "Ctrl";
   }, []);
 
-  const scaleShortcutTitle = `${scaleShortcutLabel}+ and ${scaleShortcutLabel}-, ${scaleShortcutLabel}+0 to reset.`;
-  const scaleShortcutText = `Shortcuts: ${scaleShortcutLabel}+ and ${scaleShortcutLabel}-, ${scaleShortcutLabel}+0 to reset.`;
+  const scaleShortcutTitle = t(
+    (messages) => messages.settings.display.scaleShortcutTitle,
+    { shortcut: scaleShortcutLabel },
+  );
+  const scaleShortcutText = t(
+    (messages) => messages.settings.display.scaleShortcutText,
+    { shortcut: scaleShortcutLabel },
+  );
 
   const saveQueueRef = useRef(Promise.resolve());
   const queueSaveSettings = useCallback(

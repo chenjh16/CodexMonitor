@@ -39,6 +39,7 @@ import {
   extractThreadFromResponse,
 } from "@threads/utils/threadSummary";
 import { getSubagentDescendantThreadIds } from "@threads/utils/subagentTree";
+import { createTranslator, type LanguagePreference } from "@/i18n";
 
 type UseThreadsOptions = {
   activeWorkspace: WorkspaceInfo | null;
@@ -61,6 +62,7 @@ type UseThreadsOptions = {
   customPrompts?: CustomPromptOption[];
   onMessageActivity?: () => void;
   threadSortKey?: ThreadListSortKey;
+  languagePreference?: LanguagePreference;
   onThreadCodexMetadataDetected?: (
     workspaceId: string,
     threadId: string,
@@ -92,8 +94,13 @@ export function useThreads({
   customPrompts = [],
   onMessageActivity,
   threadSortKey = "updated_at",
+  languagePreference = "system",
   onThreadCodexMetadataDetected,
 }: UseThreadsOptions) {
+  const threadTranslator = useMemo(
+    () => createTranslator(languagePreference).t,
+    [languagePreference],
+  );
   const maxItemsPerThread =
     chatHistoryScrollbackItems === undefined
       ? CHAT_SCROLLBACK_DEFAULT
@@ -130,7 +137,10 @@ export function useThreads({
   rateLimitsByWorkspaceRef.current = state.rateLimitsByWorkspace;
   const { approvalAllowlistRef, handleApprovalDecision, handleApprovalRemember } =
     useThreadApprovals({ dispatch, onDebug });
-  const { handleUserInputSubmit } = useThreadUserInput({ dispatch });
+  const { handleUserInputSubmit } = useThreadUserInput({
+    dispatch,
+    t: threadTranslator,
+  });
   const {
     customNamesRef,
     threadActivityRef,

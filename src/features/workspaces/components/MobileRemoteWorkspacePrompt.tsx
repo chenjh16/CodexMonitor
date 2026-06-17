@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ModalShell } from "../../design-system/components/modal/ModalShell";
+import { useTranslation } from "@/i18n";
 
 type MobileRemoteWorkspacePromptProps = {
   value: string;
@@ -20,6 +21,7 @@ export function MobileRemoteWorkspacePrompt({
   onCancel,
   onConfirm,
 }: MobileRemoteWorkspacePromptProps) {
+  const { t } = useTranslation();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const focusTextareaAtEnd = () => {
     const textarea = textareaRef.current;
@@ -37,18 +39,20 @@ export function MobileRemoteWorkspacePrompt({
 
   return (
     <ModalShell
-      ariaLabel="Add remote workspace paths"
+      ariaLabel={t((messages) => messages.workspacePrompts.mobileRemote.ariaLabel)}
       className="mobile-remote-workspace-modal"
       cardClassName="mobile-remote-workspace-modal-card"
       onBackdropClick={onCancel}
     >
       <div className="mobile-remote-workspace-modal-content">
-        <div className="ds-modal-title">Add project directories</div>
+        <div className="ds-modal-title">
+          {t((messages) => messages.workspacePrompts.mobileRemote.title)}
+        </div>
         <div className="ds-modal-subtitle">
-          Enter directories on the connected server.
+          {t((messages) => messages.workspacePrompts.mobileRemote.subtitle)}
         </div>
         <label className="ds-modal-label" htmlFor="mobile-remote-workspace-paths">
-          Paths
+          {t((messages) => messages.workspacePrompts.mobileRemote.paths)}
         </label>
         <textarea
           id="mobile-remote-workspace-paths"
@@ -56,16 +60,20 @@ export function MobileRemoteWorkspacePrompt({
           className="ds-modal-textarea"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={"/home/vlad/dev/project-one\n/home/vlad/dev/project-two"}
+          placeholder={t(
+            (messages) => messages.workspacePrompts.mobileRemote.pathsPlaceholder,
+          )}
           rows={4}
           wrap="off"
         />
         <div className="mobile-remote-workspace-modal-hint">
-          One path per line. Comma and semicolon separators also work. You can use `~/...`.
+          {t((messages) => messages.workspacePrompts.mobileRemote.hint)}
         </div>
         {recentPaths.length > 0 && (
           <div className="mobile-remote-workspace-modal-recent">
-            <div className="mobile-remote-workspace-modal-recent-title">Recently added</div>
+            <div className="mobile-remote-workspace-modal-recent-title">
+              {t((messages) => messages.workspacePrompts.mobileRemote.recentlyAdded)}
+            </div>
             <div className="mobile-remote-workspace-modal-recent-list">
               {recentPaths.map((path) => (
                 <button
@@ -88,10 +96,10 @@ export function MobileRemoteWorkspacePrompt({
         {error && <div className="ds-modal-error">{error}</div>}
         <div className="ds-modal-actions">
           <button className="ghost ds-modal-button" onClick={onCancel} type="button">
-            Cancel
+            {t((messages) => messages.common.cancel)}
           </button>
           <button className="primary ds-modal-button" onClick={onConfirm} type="button">
-            Add
+            {t((messages) => messages.common.add)}
           </button>
         </div>
       </div>

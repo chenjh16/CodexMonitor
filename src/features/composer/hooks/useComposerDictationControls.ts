@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "@/i18n";
 
 type DictationState = "idle" | "listening" | "processing";
 
@@ -19,6 +20,7 @@ export function useComposerDictationControls({
   onCancelDictation,
   onOpenDictationSettings,
 }: UseComposerDictationControlsArgs) {
+  const { t } = useTranslation();
   const isDictating = dictationState === "listening";
   const isDictationProcessing = dictationState === "processing";
   const isDictationBusy = dictationState !== "idle";
@@ -30,19 +32,19 @@ export function useComposerDictationControls({
     (!allowOpenDictationSettings &&
       (isDictationProcessing ? !onCancelDictation : !dictationEnabled || !onToggleDictation));
   const micAriaLabel = allowOpenDictationSettings
-    ? "Open dictation settings"
+    ? t((messages) => messages.composer.dictation.openSettings)
     : isDictationProcessing
-      ? "Cancel transcription"
+      ? t((messages) => messages.composer.dictation.cancelTranscription)
       : isDictating
-        ? "Stop dictation"
-        : "Start dictation";
+        ? t((messages) => messages.composer.dictation.stop)
+        : t((messages) => messages.composer.dictation.start);
   const micTitle = allowOpenDictationSettings
-    ? "Dictation disabled. Open settings"
+    ? t((messages) => messages.composer.dictation.disabledOpenSettings)
     : isDictationProcessing
-      ? "Cancel transcription"
+      ? t((messages) => messages.composer.dictation.cancelTranscription)
       : isDictating
-        ? "Stop dictation"
-        : "Start dictation";
+        ? t((messages) => messages.composer.dictation.stop)
+        : t((messages) => messages.composer.dictation.start);
 
   const handleMicClick = useCallback(() => {
     if (isDictationProcessing) {

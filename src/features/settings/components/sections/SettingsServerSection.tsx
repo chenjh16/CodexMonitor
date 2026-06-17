@@ -7,6 +7,7 @@ import type {
   TailscaleStatus,
   TcpDaemonStatus,
 } from "@/types";
+import { useTranslation } from "@/i18n";
 import { ModalShell } from "@/features/design-system/components/modal/ModalShell";
 import {
   SettingsSection,
@@ -107,6 +108,7 @@ export function SettingsServerSection({
   onTcpDaemonStatus,
   onMobileConnectTest,
 }: SettingsServerSectionProps) {
+  const { t } = useTranslation();
   const [pendingDeleteRemoteId, setPendingDeleteRemoteId] = useState<string | null>(
     null,
   );
@@ -129,14 +131,27 @@ export function SettingsServerSection({
       return null;
     }
     if (tcpDaemonStatus.state === "running") {
+      const listenAddr =
+        tcpDaemonStatus.listenAddr ??
+        t((messages) => messages.settings.serverSection.configuredListenAddress);
       return tcpDaemonStatus.pid
-        ? `Mobile daemon is running (pid ${tcpDaemonStatus.pid}) on ${tcpDaemonStatus.listenAddr ?? "configured listen address"}.`
-        : `Mobile daemon is running on ${tcpDaemonStatus.listenAddr ?? "configured listen address"}.`;
+        ? t((messages) => messages.settings.serverSection.daemonRunningPid, {
+            pid: tcpDaemonStatus.pid,
+            listenAddr,
+          })
+        : t((messages) => messages.settings.serverSection.daemonRunning, {
+            listenAddr,
+          });
     }
     if (tcpDaemonStatus.state === "error") {
-      return tcpDaemonStatus.lastError ?? "Mobile daemon is in an error state.";
+      return (
+        tcpDaemonStatus.lastError ??
+        t((messages) => messages.settings.serverSection.daemonError)
+      );
     }
-    return `Mobile daemon is stopped${tcpDaemonStatus.listenAddr ? ` (${tcpDaemonStatus.listenAddr})` : ""}.`;
+    return t((messages) => messages.settings.serverSection.daemonStopped, {
+      listenAddr: tcpDaemonStatus.listenAddr ? ` (${tcpDaemonStatus.listenAddr})` : "",
+    });
   })();
 
   const openAddRemoteModal = () => {
@@ -170,7 +185,11 @@ export function SettingsServerSection({
         });
         setAddRemoteOpen(false);
       } catch (error) {
-        setAddRemoteError(error instanceof Error ? error.message : "Unable to add remote.");
+        setAddRemoteError(
+          error instanceof Error
+            ? error.message
+            : t((messages) => messages.settings.serverSection.unableToAddRemote),
+        );
       } finally {
         setAddRemoteBusy(false);
       }
@@ -179,18 +198,18 @@ export function SettingsServerSection({
 
   return (
     <SettingsSection
-      title="Server"
+      title={t((messages) => messages.settings.serverSection.title)}
       subtitle={
         isMobileSimplified
-          ? "Configure TCP host/token from your desktop setup, then run a connection test."
-          : "Configure how CodexMonitor exposes TCP backend access for mobile and remote clients. Desktop usage remains local unless you explicitly connect through remote mode."
+          ? t((messages) => messages.settings.serverSection.subtitleMobile)
+          : t((messages) => messages.settings.serverSection.subtitleDesktop)
       }
     >
 
       {!isMobileSimplified && (
         <div className="settings-field">
           <label className="settings-field-label" htmlFor="backend-mode">
-            Backend mode
+            {t((messages) => messages.settings.serverSection.backendMode)}
           </label>
           <select
             id="backend-mode"
@@ -203,12 +222,15 @@ export function SettingsServerSection({
               })
             }
           >
-            <option value="local">Local (default)</option>
-            <option value="remote">Remote (daemon)</option>
+            <option value="local">
+              {t((messages) => messages.settings.serverSection.localDefault)}
+            </option>
+            <option value="remote">
+              {t((messages) => messages.settings.serverSection.remoteDaemon)}
+            </option>
           </select>
           <div className="settings-help">
-            Local keeps desktop requests in-process. Remote routes desktop requests through the same
-            TCP transport path used by mobile clients.
+            {t((messages) => messages.settings.serverSection.backendModeHelp)}
           </div>
         </div>
       )}
@@ -217,8 +239,14 @@ export function SettingsServerSection({
         {isMobileSimplified && (
           <>
             <div className="settings-field">
-              <div className="settings-field-label">Saved remotes</div>
-              <div className="settings-mobile-remotes" role="list" aria-label="Saved remotes">
+              <div className="settings-field-label">
+                {t((messages) => messages.settings.serverSection.savedRemotes)}
+              </div>
+              <div
+                className="settings-mobile-remotes"
+                role="list"
+                aria-label={t((messages) => messages.settings.serverSection.savedRemotes)}
+              >
                 {remoteBackends.map((entry, index) => {
                   const isActive = entry.id === activeRemoteBackendId;
                   return (
@@ -230,14 +258,18 @@ export function SettingsServerSection({
                       <div className="settings-mobile-remote-main">
                         <div className="settings-mobile-remote-name-row">
                           <div className="settings-mobile-remote-name">{entry.name}</div>
-                          {isActive && <span className="settings-mobile-remote-badge">Active</span>}
+                          {isActive && (
+                            <span className="settings-mobile-remote-badge">
+                              {t((messages) => messages.settings.serverSection.active)}
+                            </span>
+                          )}
                         </div>
                         <div className="settings-mobile-remote-meta">TCP · {entry.host}</div>
                         <div className="settings-mobile-remote-last">
-                          Last connected:{" "}
+                          {t((messages) => messages.settings.serverSection.lastConnected)}{" "}
                           {typeof entry.lastConnectedAtMs === "number"
                             ? new Date(entry.lastConnectedAtMs).toLocaleString()
-                            : "Never"}
+                            : t((messages) => messages.settings.serverSection.never)}
                         </div>
                       </div>
                       <div className="settings-mobile-remote-actions">
@@ -248,9 +280,14 @@ export function SettingsServerSection({
                             void onSelectRemoteBackend(entry.id);
                           }}
                           disabled={isActive}
-                          aria-label={`Use ${entry.name} remote`}
+                          aria-label={t(
+                            (messages) => messages.settings.serverSection.useRemote,
+                            { name: entry.name },
+                          )}
                         >
-                          {isActive ? "Using" : "Use"}
+                          {isActive
+                            ? t((messages) => messages.settings.serverSection.using)
+                            : t((messages) => messages.settings.serverSection.use)}
                         </button>
                         <button
                           type="button"
@@ -259,7 +296,10 @@ export function SettingsServerSection({
                             void onMoveRemoteBackend(entry.id, "up");
                           }}
                           disabled={index === 0}
-                          aria-label={`Move ${entry.name} up`}
+                          aria-label={t(
+                            (messages) => messages.settings.serverSection.moveRemoteUp,
+                            { name: entry.name },
+                          )}
                         >
                           ↑
                         </button>
@@ -270,7 +310,10 @@ export function SettingsServerSection({
                             void onMoveRemoteBackend(entry.id, "down");
                           }}
                           disabled={index === remoteBackends.length - 1}
-                          aria-label={`Move ${entry.name} down`}
+                          aria-label={t(
+                            (messages) => messages.settings.serverSection.moveRemoteDown,
+                            { name: entry.name },
+                          )}
                         >
                           ↓
                         </button>
@@ -280,9 +323,12 @@ export function SettingsServerSection({
                           onClick={() => {
                             setPendingDeleteRemoteId(entry.id);
                           }}
-                          aria-label={`Delete ${entry.name}`}
+                          aria-label={t(
+                            (messages) => messages.settings.serverSection.deleteRemoteNamed,
+                            { name: entry.name },
+                          )}
                         >
-                          Delete
+                          {t((messages) => messages.settings.serverSection.delete)}
                         </button>
                       </div>
                     </div>
@@ -295,7 +341,7 @@ export function SettingsServerSection({
                   className="button settings-button-compact"
                   onClick={openAddRemoteModal}
                 >
-                  Add remote
+                  {t((messages) => messages.settings.serverSection.addRemote)}
                 </button>
               </div>
               {remoteStatusText && (
@@ -304,19 +350,19 @@ export function SettingsServerSection({
                 </div>
               )}
               <div className="settings-help">
-                Switch the active remote here. The fields below edit the active entry.
+                {t((messages) => messages.settings.serverSection.switchActiveRemoteHelp)}
               </div>
             </div>
 
             <div className="settings-field">
               <label className="settings-field-label" htmlFor="mobile-remote-name">
-                Remote name
+                {t((messages) => messages.settings.serverSection.remoteName)}
               </label>
               <input
                 id="mobile-remote-name"
                 className="settings-input settings-input--compact"
                 value={remoteNameDraft}
-                placeholder="My desktop"
+                placeholder={t((messages) => messages.settings.serverSection.myDesktop)}
                 onChange={(event) => onSetRemoteNameDraft(event.target.value)}
                 onBlur={() => {
                   void onCommitRemoteName();
@@ -335,8 +381,12 @@ export function SettingsServerSection({
 
         {!isMobileSimplified && (
           <SettingsToggleRow
-            title="Keep daemon running after app closes"
-            subtitle="If disabled, CodexMonitor stops managed TCP daemon processes before exit."
+            title={t(
+              (messages) => messages.settings.serverSection.keepDaemonRunningTitle,
+            )}
+            subtitle={t(
+              (messages) => messages.settings.serverSection.keepDaemonRunningSubtitle,
+            )}
           >
             <SettingsToggleSwitch
               pressed={appSettings.keepDaemonRunningAfterAppClose}
@@ -351,7 +401,9 @@ export function SettingsServerSection({
         )}
 
         <div className="settings-field">
-          <div className="settings-field-label">Remote backend</div>
+          <div className="settings-field-label">
+            {t((messages) => messages.settings.serverSection.remoteBackend)}
+          </div>
           <div className="settings-field-row">
             <input
               className="settings-input settings-input--compact"
@@ -367,13 +419,13 @@ export function SettingsServerSection({
                   void onCommitRemoteHost();
                 }
               }}
-              aria-label="Remote backend host"
+              aria-label={t((messages) => messages.settings.serverSection.remoteBackendHost)}
             />
             <input
               type="password"
               className="settings-input settings-input--compact"
               value={remoteTokenDraft}
-              placeholder="Token (required)"
+              placeholder={t((messages) => messages.settings.serverSection.tokenRequired)}
               onChange={(event) => onSetRemoteTokenDraft(event.target.value)}
               onBlur={() => {
                 void onCommitRemoteToken();
@@ -384,28 +436,32 @@ export function SettingsServerSection({
                   void onCommitRemoteToken();
                 }
               }}
-              aria-label="Remote backend token"
+              aria-label={t((messages) => messages.settings.serverSection.remoteBackendToken)}
             />
           </div>
           {remoteHostError && <div className="settings-help settings-help-error">{remoteHostError}</div>}
           <div className="settings-help">
             {isMobileSimplified
-              ? "Use the Tailscale host from your desktop CodexMonitor app (Server section), for example `macbook.your-tailnet.ts.net:4732`."
-              : "This host/token is used by mobile clients and desktop remote-mode testing."}
+              ? t((messages) => messages.settings.serverSection.mobileHostHelp)
+              : t((messages) => messages.settings.serverSection.desktopHostHelp)}
           </div>
         </div>
 
         {isMobileSimplified && (
           <div className="settings-field">
-            <div className="settings-field-label">Connection test</div>
+            <div className="settings-field-label">
+              {t((messages) => messages.settings.serverSection.connectionTest)}
+            </div>
             <div className="settings-field-row">
               <button
                 type="button"
                 className="button settings-button-compact"
                 onClick={onMobileConnectTest}
-                disabled={mobileConnectBusy}
+              disabled={mobileConnectBusy}
               >
-                {mobileConnectBusy ? "Connecting..." : "Connect & test"}
+                {mobileConnectBusy
+                  ? t((messages) => messages.settings.serverSection.connecting)
+                  : t((messages) => messages.settings.serverSection.connectAndTest)}
               </button>
             </div>
             {mobileConnectStatusText && (
@@ -414,15 +470,16 @@ export function SettingsServerSection({
               </div>
             )}
             <div className="settings-help">
-              Make sure your desktop app daemon is running and reachable on Tailscale, then retry
-              this test.
+              {t((messages) => messages.settings.serverSection.connectionTestHelp)}
             </div>
           </div>
         )}
 
         {!isMobileSimplified && (
           <div className="settings-field">
-            <div className="settings-field-label">Mobile access daemon</div>
+            <div className="settings-field-label">
+              {t((messages) => messages.settings.serverSection.mobileAccessDaemon)}
+            </div>
             <div className="settings-field-row">
               <button
                 type="button"
@@ -432,7 +489,9 @@ export function SettingsServerSection({
                 }}
                 disabled={tcpDaemonBusyAction !== null}
               >
-                {tcpDaemonBusyAction === "start" ? "Starting..." : "Start daemon"}
+                {tcpDaemonBusyAction === "start"
+                  ? t((messages) => messages.settings.serverSection.starting)
+                  : t((messages) => messages.settings.serverSection.startDaemon)}
               </button>
               <button
                 type="button"
@@ -442,7 +501,9 @@ export function SettingsServerSection({
                 }}
                 disabled={tcpDaemonBusyAction !== null}
               >
-                {tcpDaemonBusyAction === "stop" ? "Stopping..." : "Stop daemon"}
+                {tcpDaemonBusyAction === "stop"
+                  ? t((messages) => messages.settings.serverSection.stopping)
+                  : t((messages) => messages.settings.serverSection.stopDaemon)}
               </button>
               <button
                 type="button"
@@ -452,25 +513,30 @@ export function SettingsServerSection({
                 }}
                 disabled={tcpDaemonBusyAction !== null}
               >
-                {tcpDaemonBusyAction === "status" ? "Refreshing..." : "Refresh status"}
+                {tcpDaemonBusyAction === "status"
+                  ? t((messages) => messages.settings.serverSection.refreshing)
+                  : t((messages) => messages.settings.serverSection.refreshStatus)}
               </button>
             </div>
             {tcpRunnerStatusText && <div className="settings-help">{tcpRunnerStatusText}</div>}
             {tcpDaemonStatus?.startedAtMs && (
               <div className="settings-help">
-                Started at: {new Date(tcpDaemonStatus.startedAtMs).toLocaleString()}
+                {t((messages) => messages.settings.serverSection.startedAt, {
+                  time: new Date(tcpDaemonStatus.startedAtMs).toLocaleString(),
+                })}
               </div>
             )}
             <div className="settings-help">
-              Start this daemon before connecting from iOS. It uses your current token and listens
-              on <code>0.0.0.0:&lt;port&gt;</code>, matching your configured host port.
+              {t((messages) => messages.settings.serverSection.daemonHelp)}
             </div>
           </div>
         )}
 
         {!isMobileSimplified && (
           <div className="settings-field">
-            <div className="settings-field-label">Tailscale helper</div>
+            <div className="settings-field-label">
+              {t((messages) => messages.settings.serverSection.tailscaleHelper)}
+            </div>
             <div className="settings-field-row">
               <button
                 type="button"
@@ -478,7 +544,9 @@ export function SettingsServerSection({
                 onClick={onRefreshTailscaleStatus}
                 disabled={tailscaleStatusBusy}
               >
-                {tailscaleStatusBusy ? "Checking..." : "Detect Tailscale"}
+                {tailscaleStatusBusy
+                  ? t((messages) => messages.settings.serverSection.checking)
+                  : t((messages) => messages.settings.serverSection.detectTailscale)}
               </button>
               <button
                 type="button"
@@ -486,7 +554,9 @@ export function SettingsServerSection({
                 onClick={onRefreshTailscaleCommandPreview}
                 disabled={tailscaleCommandBusy}
               >
-                {tailscaleCommandBusy ? "Refreshing..." : "Refresh daemon command"}
+                {tailscaleCommandBusy
+                  ? t((messages) => messages.settings.serverSection.refreshing)
+                  : t((messages) => messages.settings.serverSection.refreshDaemonCommand)}
               </button>
               <button
                 type="button"
@@ -496,7 +566,7 @@ export function SettingsServerSection({
                   void onUseSuggestedTailscaleHost();
                 }}
               >
-                Use suggested host
+                {t((messages) => messages.settings.serverSection.useSuggestedHost)}
               </button>
             </div>
             {tailscaleStatusError && (
@@ -507,17 +577,23 @@ export function SettingsServerSection({
                 <div className="settings-help">{tailscaleStatus.message}</div>
                 <div className="settings-help">
                   {tailscaleStatus.installed
-                    ? `Version: ${tailscaleStatus.version ?? "unknown"}`
-                    : "Install Tailscale on both desktop and iOS to continue."}
+                    ? t((messages) => messages.settings.serverSection.version, {
+                        version:
+                          tailscaleStatus.version ??
+                          t((innerMessages) => innerMessages.settings.serverSection.unknown),
+                      })
+                    : t((messages) => messages.settings.serverSection.installTailscale)}
                 </div>
                 {tailscaleStatus.suggestedRemoteHost && (
                   <div className="settings-help">
-                    Suggested remote host: <code>{tailscaleStatus.suggestedRemoteHost}</code>
+                    {t((messages) => messages.settings.serverSection.suggestedRemoteHost)}{" "}
+                    <code>{tailscaleStatus.suggestedRemoteHost}</code>
                   </div>
                 )}
                 {tailscaleStatus.tailnetName && (
                   <div className="settings-help">
-                    Tailnet: <code>{tailscaleStatus.tailnetName}</code>
+                    {t((messages) => messages.settings.serverSection.tailnet)}{" "}
+                    <code>{tailscaleStatus.tailnetName}</code>
                   </div>
                 )}
               </>
@@ -528,14 +604,14 @@ export function SettingsServerSection({
             {tailscaleCommandPreview && (
               <>
                 <div className="settings-help">
-                  Command template (manual fallback) for starting the daemon:
+                  {t((messages) => messages.settings.serverSection.commandTemplate)}
                 </div>
                 <pre className="settings-command-preview">
                   <code>{tailscaleCommandPreview.command}</code>
                 </pre>
                 {!tailscaleCommandPreview.tokenConfigured && (
                   <div className="settings-help settings-help-error">
-                    Remote backend token is empty. Set one before exposing daemon access.
+                    {t((messages) => messages.settings.serverSection.tokenEmpty)}
                   </div>
                 )}
               </>
@@ -546,23 +622,27 @@ export function SettingsServerSection({
 
       <div className="settings-help">
         {isMobileSimplified
-          ? "Use your own infrastructure only. On iOS, get the Tailscale hostname and token from your desktop CodexMonitor setup."
-          : "Mobile access should stay scoped to your own infrastructure (tailnet). CodexMonitor does not provide hosted backend services."}
+          ? t((messages) => messages.settings.serverSection.infrastructureHelpMobile)
+          : t((messages) => messages.settings.serverSection.infrastructureHelpDesktop)}
       </div>
       {addRemoteOpen && (
         <ModalShell
           className="settings-add-remote-overlay"
           cardClassName="settings-add-remote-card"
           onBackdropClick={closeAddRemoteModal}
-          ariaLabel="Add remote"
+          ariaLabel={t((messages) => messages.settings.serverSection.addRemoteAria)}
         >
           <div className="settings-add-remote-header">
-            <div className="settings-add-remote-title">Add remote</div>
+            <div className="settings-add-remote-title">
+              {t((messages) => messages.settings.serverSection.addRemote)}
+            </div>
             <button
               type="button"
               className="ghost icon-button settings-add-remote-close"
               onClick={closeAddRemoteModal}
-              aria-label="Close add remote modal"
+              aria-label={t(
+                (messages) => messages.settings.serverSection.closeAddRemoteModal,
+              )}
               disabled={addRemoteBusy}
             >
               <X aria-hidden />
@@ -570,7 +650,7 @@ export function SettingsServerSection({
           </div>
           <div className="settings-field">
             <label className="settings-field-label" htmlFor="settings-add-remote-name">
-              New remote name
+              {t((messages) => messages.settings.serverSection.newRemoteName)}
             </label>
             <input
               id="settings-add-remote-name"
@@ -582,7 +662,7 @@ export function SettingsServerSection({
           </div>
           <div className="settings-field">
             <label className="settings-field-label" htmlFor="settings-add-remote-host">
-              New remote host
+              {t((messages) => messages.settings.serverSection.newRemoteHost)}
             </label>
             <input
               id="settings-add-remote-host"
@@ -595,14 +675,14 @@ export function SettingsServerSection({
           </div>
           <div className="settings-field">
             <label className="settings-field-label" htmlFor="settings-add-remote-token">
-              New remote token
+              {t((messages) => messages.settings.serverSection.newRemoteToken)}
             </label>
             <input
               id="settings-add-remote-token"
               type="password"
               className="settings-input settings-input--compact"
               value={addRemoteTokenDraft}
-              placeholder="Token"
+              placeholder={t((messages) => messages.settings.serverSection.token)}
               onChange={(event) => setAddRemoteTokenDraft(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -616,7 +696,7 @@ export function SettingsServerSection({
           {addRemoteError && <div className="settings-help settings-help-error">{addRemoteError}</div>}
           <div className="settings-add-remote-actions">
             <button type="button" className="ghost" onClick={closeAddRemoteModal} disabled={addRemoteBusy}>
-              Cancel
+              {t((messages) => messages.common.cancel)}
             </button>
             <button
               type="button"
@@ -624,7 +704,9 @@ export function SettingsServerSection({
               onClick={handleAddRemoteConfirm}
               disabled={addRemoteBusy}
             >
-              {addRemoteBusy ? "Connecting..." : "Connect & add"}
+              {addRemoteBusy
+                ? t((messages) => messages.settings.serverSection.connecting)
+                : t((messages) => messages.settings.serverSection.connectAndAdd)}
             </button>
           </div>
         </ModalShell>
@@ -634,12 +716,17 @@ export function SettingsServerSection({
           className="settings-delete-remote-overlay"
           cardClassName="settings-delete-remote-card"
           onBackdropClick={() => setPendingDeleteRemoteId(null)}
-          ariaLabel="Delete remote confirmation"
+          ariaLabel={t(
+            (messages) => messages.settings.serverSection.deleteRemoteConfirmation,
+          )}
         >
-          <div className="settings-delete-remote-title">Delete remote?</div>
+          <div className="settings-delete-remote-title">
+            {t((messages) => messages.settings.serverSection.deleteRemoteTitle)}
+          </div>
           <div className="settings-delete-remote-message">
-            Remove <strong>{pendingDeleteRemote.name}</strong> from saved remotes? This only
-            removes the profile from this device.
+            {t((messages) => messages.settings.serverSection.deleteRemoteMessage, {
+              name: pendingDeleteRemote.name,
+            })}
           </div>
           <div className="settings-delete-remote-actions">
             <button
@@ -647,7 +734,7 @@ export function SettingsServerSection({
               className="ghost"
               onClick={() => setPendingDeleteRemoteId(null)}
             >
-              Cancel
+              {t((messages) => messages.common.cancel)}
             </button>
             <button
               type="button"
@@ -657,7 +744,7 @@ export function SettingsServerSection({
                 setPendingDeleteRemoteId(null);
               }}
             >
-              Delete remote
+              {t((messages) => messages.settings.serverSection.deleteRemote)}
             </button>
           </div>
         </ModalShell>

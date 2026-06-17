@@ -1,5 +1,6 @@
 import { SidebarCollapseButton } from "@/features/layout/components/SidebarToggleControls";
 import type { ComponentProps } from "react";
+import { useTranslation } from "@/i18n";
 import { MainAppShell } from "@app/components/MainAppShell";
 
 type UseMainAppShellPropsArgs = {
@@ -32,6 +33,7 @@ export function useMainAppShellProps({
   appLayout,
   topbar,
 }: UseMainAppShellPropsArgs) {
+  const { t } = useTranslation();
   const showThreadConnectionIndicator =
     topbar.hasActiveWorkspace && topbar.backendMode === "remote";
   const topbarActionsNode = showThreadConnectionIndicator ? (
@@ -45,17 +47,17 @@ export function useMainAppShellProps({
       }`}
       title={
         topbar.remoteThreadConnectionState === "live"
-          ? "Receiving live thread events"
+          ? t((messages) => messages.layout.liveEvents)
           : topbar.remoteThreadConnectionState === "polling"
-            ? "Connected, syncing thread state by polling"
-            : "Disconnected from backend"
+            ? t((messages) => messages.layout.pollingEvents)
+            : t((messages) => messages.layout.backendDisconnected)
       }
     >
       {topbar.remoteThreadConnectionState === "live"
-        ? "Live"
+        ? t((messages) => messages.layout.live)
         : topbar.remoteThreadConnectionState === "polling"
-          ? "Polling"
-          : "Disconnected"}
+          ? t((messages) => messages.layout.polling)
+          : t((messages) => messages.layout.disconnected)}
     </span>
   ) : null;
 

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { Dispatch, MutableRefObject } from "react";
 import * as Sentry from "@sentry/react";
 import type {
@@ -22,6 +22,7 @@ import {
   listMcpServerStatus as listMcpServerStatusService,
 } from "@services/tauri";
 import { expandCustomPromptText } from "@utils/customPrompts";
+import { useTranslation } from "@/i18n";
 import {
   asString,
   extractReviewThreadId,
@@ -131,6 +132,42 @@ export function useThreadMessaging({
   registerDetachedReviewChild,
   renameThread,
 }: UseThreadMessagingOptions) {
+  const { t } = useTranslation();
+  const commandLabels = useMemo(
+    () => ({
+      statusTitle: t((messages) => messages.messages.commands.statusTitle),
+      model: t((messages) => messages.messages.commands.model),
+      default: t((messages) => messages.messages.commands.default),
+      fastMode: t((messages) => messages.messages.commands.fastMode),
+      on: t((messages) => messages.messages.commands.on),
+      off: t((messages) => messages.messages.commands.off),
+      reasoningEffort: t((messages) => messages.messages.commands.reasoningEffort),
+      access: t((messages) => messages.messages.commands.access),
+      current: t((messages) => messages.messages.commands.current),
+      collaboration: t((messages) => messages.messages.commands.collaboration),
+      sessionUsage: t((messages) => messages.messages.commands.sessionUsage),
+      weeklyUsage: t((messages) => messages.messages.commands.weeklyUsage),
+      resets: (time: string) =>
+        t((messages) => messages.messages.commands.resets, { time }),
+      credits: t((messages) => messages.messages.commands.credits),
+      unlimited: t((messages) => messages.messages.commands.unlimited),
+      mcpTools: t((messages) => messages.messages.commands.mcpTools),
+      noMcpServers: t((messages) => messages.messages.commands.noMcpServers),
+      auth: t((messages) => messages.messages.commands.auth),
+      tools: t((messages) => messages.messages.commands.tools),
+      none: t((messages) => messages.messages.commands.none),
+      resourcesTemplates: (resources: number, templates: number) =>
+        t((messages) => messages.messages.commands.resourcesTemplates, {
+          resources,
+          templates,
+        }),
+      apps: t((messages) => messages.messages.commands.apps),
+      noApps: t((messages) => messages.messages.commands.noApps),
+      connected: t((messages) => messages.messages.commands.connected),
+      canBeInstalled: t((messages) => messages.messages.commands.canBeInstalled),
+    }),
+    [t],
+  );
   const sendMessageToThread = useCallback(
     async (
       workspace: WorkspaceInfo,
@@ -276,7 +313,12 @@ export function useThreadMessaging({
           if (requestMode !== "steer") {
             markProcessing(threadId, false);
             setActiveTurnId(threadId, null);
-            pushThreadErrorMessage(threadId, `Turn failed to start: ${rpcError}`);
+            pushThreadErrorMessage(
+              threadId,
+              t((messages) => messages.threads.errors.turnFailedStartWithReason, {
+                reason: rpcError,
+              }),
+            );
             safeMessageActivity();
             return { status: "blocked" };
           }
@@ -286,7 +328,9 @@ export function useThreadMessaging({
           }
           pushThreadErrorMessage(
             threadId,
-            `Turn steer failed: ${rpcError}`,
+            t((messages) => messages.threads.errors.turnSteerFailed, {
+              reason: rpcError,
+            }),
           );
           safeMessageActivity();
           return { status: "steer_failed" };
@@ -307,7 +351,10 @@ export function useThreadMessaging({
         if (!turnId) {
           markProcessing(threadId, false);
           setActiveTurnId(threadId, null);
-          pushThreadErrorMessage(threadId, "Turn failed to start.");
+          pushThreadErrorMessage(
+            threadId,
+            t((messages) => messages.threads.errors.turnFailedStart),
+          );
           safeMessageActivity();
           return { status: "blocked" };
         }
@@ -332,7 +379,9 @@ export function useThreadMessaging({
         pushThreadErrorMessage(
           threadId,
           requestMode === "steer"
-            ? `Turn steer failed: ${errorMessage}`
+            ? t((messages) => messages.threads.errors.turnSteerFailed, {
+                reason: errorMessage,
+              })
             : errorMessage,
         );
         safeMessageActivity();
@@ -358,6 +407,7 @@ export function useThreadMessaging({
       safeMessageActivity,
       setActiveTurnId,
       steerEnabled,
+      t,
       threadStatusById,
     ],
   );
@@ -439,7 +489,7 @@ export function useThreadMessaging({
     dispatch({
       type: "addAssistantMessage",
       threadId: activeThreadId,
-      text: "Session stopped.",
+      text: t((messages) => messages.threads.errors.sessionStopped),
     });
     if (!activeTurnId) {
       pendingInterruptsRef.current.add(activeThreadId);
@@ -487,6 +537,7 @@ export function useThreadMessaging({
     onDebug,
     pendingInterruptsRef,
     setActiveTurnId,
+    t,
   ]);
 
   const startReviewTarget = useCallback(
@@ -549,7 +600,7 @@ export function useThreadMessaging({
           updateThreadParent(threadId, [reviewThreadId]);
           if (reviewDeliveryMode === "detached") {
             registerDetachedReviewChild?.(workspaceId, threadId, reviewThreadId);
-            const reviewTitle = buildReviewThreadTitle(target);
+            const reviewTitle = buildReviewThreadTitle(target, t);
             if (reviewTitle && !getCustomName(workspaceId, reviewThreadId)) {
               renameThread?.(workspaceId, reviewThreadId, reviewTitle);
             }
@@ -587,6 +638,7 @@ export function useThreadMessaging({
       pushThreadErrorMessage,
       safeMessageActivity,
       setActiveTurnId,
+      t,
       reviewDeliveryMode,
       registerDetachedReviewChild,
       renameThread,
@@ -669,6 +721,7 @@ export function useThreadMessaging({
         accessMode,
         collaborationMode,
         rateLimits: rateLimitsByWorkspace[activeWorkspace.id] ?? null,
+        labels: commandLabels,
       });
       const timestamp = Date.now();
       recordThreadActivity(activeWorkspace.id, threadId, timestamp);
@@ -683,6 +736,7 @@ export function useThreadMessaging({
       accessMode,
       activeWorkspace,
       collaborationMode,
+      commandLabels,
       dispatch,
       effort,
       ensureThreadForActiveWorkspace,
@@ -710,9 +764,13 @@ export function useThreadMessaging({
       let message = "";
 
       if (action === "invalid") {
-        message = "Usage: /fast, /fast on, /fast off, or /fast status.";
+        message = t((messages) => messages.messages.commands.fastUsage);
       } else if (action === "status") {
-        message = `Fast mode is ${isEnabled ? "on" : "off"}.`;
+        message = t((messages) => messages.messages.commands.fastStatus, {
+          state: isEnabled
+            ? t((messages) => messages.messages.commands.on)
+            : t((messages) => messages.messages.commands.off),
+        });
       } else {
         nextTier =
           action === "on"
@@ -723,7 +781,12 @@ export function useThreadMessaging({
                 ? null
                 : "fast";
         onSelectServiceTier?.(nextTier);
-        message = `Fast mode ${nextTier === "fast" ? "enabled" : "disabled"}.`;
+        message = t((messages) => messages.messages.commands.fastChanged, {
+          state:
+            nextTier === "fast"
+              ? t((messages) => messages.messages.commands.enabled)
+              : t((messages) => messages.messages.commands.disabled),
+        });
       }
 
       const timestamp = Date.now();
@@ -743,6 +806,7 @@ export function useThreadMessaging({
       recordThreadActivity,
       safeMessageActivity,
       serviceTier,
+      t,
     ],
   );
 
@@ -768,7 +832,7 @@ export function useThreadMessaging({
         const data = Array.isArray(result?.data)
           ? (result?.data as Array<Record<string, unknown>>)
           : [];
-        const lines = buildMcpStatusLines(data);
+        const lines = buildMcpStatusLines(data, commandLabels);
 
         const timestamp = Date.now();
         recordThreadActivity(activeWorkspace.id, threadId, timestamp);
@@ -779,11 +843,13 @@ export function useThreadMessaging({
         });
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : "Failed to load MCP status.";
+          error instanceof Error
+            ? error.message
+            : t((messages) => messages.messages.commands.failedMcpStatus);
         dispatch({
           type: "addAssistantMessage",
           threadId,
-          text: `MCP tools:\n- ${message}`,
+          text: `${commandLabels.mcpTools}\n- ${message}`,
         });
       } finally {
         safeMessageActivity();
@@ -791,6 +857,7 @@ export function useThreadMessaging({
     },
     [
       activeWorkspace,
+      commandLabels,
       dispatch,
       ensureThreadForActiveWorkspace,
       recordThreadActivity,
@@ -821,7 +888,7 @@ export function useThreadMessaging({
         const data = Array.isArray(result?.data)
           ? (result?.data as Array<Record<string, unknown>>)
           : [];
-        const lines = buildAppsLines(data);
+        const lines = buildAppsLines(data, commandLabels);
 
         const timestamp = Date.now();
         recordThreadActivity(activeWorkspace.id, threadId, timestamp);
@@ -832,11 +899,13 @@ export function useThreadMessaging({
         });
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : "Failed to load apps.";
+          error instanceof Error
+            ? error.message
+            : t((messages) => messages.messages.commands.failedApps);
         dispatch({
           type: "addAssistantMessage",
           threadId,
-          text: `Apps:\n- ${message}`,
+          text: `${commandLabels.apps}\n- ${message}`,
         });
       } finally {
         safeMessageActivity();
@@ -844,6 +913,7 @@ export function useThreadMessaging({
     },
     [
       activeWorkspace,
+      commandLabels,
       dispatch,
       ensureThreadForActiveWorkspace,
       recordThreadActivity,
@@ -917,7 +987,7 @@ export function useThreadMessaging({
           threadId,
           error instanceof Error
             ? error.message
-            : "Failed to start context compaction.",
+            : t((messages) => messages.messages.commands.failedCompact),
         );
       } finally {
         safeMessageActivity();
@@ -929,6 +999,7 @@ export function useThreadMessaging({
       ensureThreadForActiveWorkspace,
       pushThreadErrorMessage,
       safeMessageActivity,
+      t,
     ],
   );
 

@@ -18,6 +18,7 @@ import { LaunchScriptButton } from "./LaunchScriptButton";
 import { LaunchScriptEntryButton } from "./LaunchScriptEntryButton";
 import type { WorkspaceLaunchScriptsState } from "../hooks/useWorkspaceLaunchScripts";
 import { useMenuController } from "../hooks/useMenuController";
+import { useTranslation } from "@/i18n";
 
 type MainHeaderProps = {
   workspace: WorkspaceInfo;
@@ -107,6 +108,7 @@ export function MainHeader({
   launchScriptsState,
   worktreeRename,
 }: MainHeaderProps) {
+  const { t } = useTranslation();
   const [branchQuery, setBranchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copyFeedback, setCopyFeedback] = useState(false);
@@ -135,8 +137,19 @@ export function MainHeader({
   );
   const canCreate = trimmedQuery.length > 0 && !exactMatch;
   const branchValidationMessage = useMemo(
-    () => validateBranchName(trimmedQuery),
-    [trimmedQuery],
+    () =>
+      validateBranchName(trimmedQuery, {
+        dot: t((messages) => messages.git.branch.validation.dot),
+        spaces: t((messages) => messages.git.branch.validation.spaces),
+        slashEdges: t((messages) => messages.git.branch.validation.slashEdges),
+        doubleSlash: t((messages) => messages.git.branch.validation.doubleSlash),
+        lockSuffix: t((messages) => messages.git.branch.validation.lockSuffix),
+        doubleDot: t((messages) => messages.git.branch.validation.doubleDot),
+        atBrace: t((messages) => messages.git.branch.validation.atBrace),
+        invalidChars: t((messages) => messages.git.branch.validation.invalidChars),
+        dotSuffix: t((messages) => messages.git.branch.validation.dotSuffix),
+      }),
+    [t, trimmedQuery],
   );
   const resolvedWorktreePath = worktreePath ?? workspace.path;
   const relativeWorktreePath = useMemo(() => {
@@ -151,6 +164,15 @@ export function MainHeader({
     () => `cd "${relativeWorktreePath}"`,
     [relativeWorktreePath],
   );
+  const terminalLabel = t((messages) => messages.navigation.terminal);
+  const copyCommandLabel = t((messages) => messages.navigation.copyCommand);
+  const copyThreadLabel = t((messages) => messages.navigation.copyThread);
+  const toggleTerminalLabel = t((messages) => messages.navigation.toggleTerminalPanel);
+  const confirmRenameLabel = t((messages) => messages.navigation.confirmRename);
+  const [updateUpstreamBefore, updateUpstreamAfter] = t(
+    (messages) => messages.navigation.updateUpstreamPrompt,
+    { branch: "__BRANCH__" },
+  ).split("__BRANCH__");
 
   useEffect(() => {
     if (!infoOpen && renameOnCancel) {
@@ -202,7 +224,7 @@ export function MainHeader({
                 className="workspace-branch-static-button"
                 onClick={infoMenu.toggle}
                 data-tauri-drag-region="false"
-                title="Worktree info"
+                title={t((messages) => messages.navigation.worktreeInfo)}
               >
                 {worktreeLabel || branchName}
               </MenuTrigger>
@@ -210,7 +232,9 @@ export function MainHeader({
                 <PopoverSurface className="worktree-info-popover" role="dialog">
                   {worktreeRename && (
                     <div className="worktree-info-rename">
-                      <span className="worktree-info-label">Name</span>
+                      <span className="worktree-info-label">
+                        {t((messages) => messages.navigation.name)}
+                      </span>
                       <div className="worktree-info-command">
                         <input
                           ref={renameInputRef}
@@ -257,8 +281,8 @@ export function MainHeader({
                           disabled={
                             worktreeRename.isSubmitting || !worktreeRename.isDirty
                           }
-                          aria-label="Confirm rename"
-                          title="Confirm rename"
+                          aria-label={confirmRenameLabel}
+                          title={confirmRenameLabel}
                         >
                           <Check aria-hidden />
                         </button>
@@ -274,8 +298,9 @@ export function MainHeader({
                       {worktreeRename.upstream && (
                         <div className="worktree-info-upstream">
                           <span className="worktree-info-subtle">
-                            Do you want to update the upstream branch to{" "}
-                            <strong>{worktreeRename.upstream.newBranch}</strong>?
+                            {updateUpstreamBefore}
+                            <strong>{worktreeRename.upstream.newBranch}</strong>
+                            {updateUpstreamAfter}
                           </span>
                           <button
                             type="button"
@@ -283,7 +308,7 @@ export function MainHeader({
                             onClick={worktreeRename.upstream.onConfirm}
                             disabled={worktreeRename.upstream.isSubmitting}
                           >
-                            Update upstream
+                            {t((messages) => messages.navigation.updateUpstream)}
                           </button>
                           {worktreeRename.upstream.error && (
                             <div className="worktree-info-error">
@@ -294,10 +319,14 @@ export function MainHeader({
                       )}
                     </div>
                   )}
-                  <div className="worktree-info-title">Worktree</div>
+                  <div className="worktree-info-title">
+                    {t((messages) => messages.navigation.worktree)}
+                  </div>
                   <div className="worktree-info-row">
                     <span className="worktree-info-label">
-                      Terminal{parentPath ? " (repo root)" : ""}
+                      {parentPath
+                        ? t((messages) => messages.navigation.terminalRepoRoot)
+                        : terminalLabel}
                     </span>
                     <div className="worktree-info-command">
                       <code className="worktree-info-code">
@@ -310,18 +339,20 @@ export function MainHeader({
                           await navigator.clipboard.writeText(cdCommand);
                         }}
                         data-tauri-drag-region="false"
-                        aria-label="Copy command"
-                        title="Copy command"
+                        aria-label={copyCommandLabel}
+                        title={copyCommandLabel}
                       >
                         <Copy aria-hidden />
                       </button>
                     </div>
                     <span className="worktree-info-subtle">
-                      Open this worktree in your terminal.
+                      {t((messages) => messages.navigation.openWorktreeInTerminal)}
                     </span>
                   </div>
                   <div className="worktree-info-row">
-                    <span className="worktree-info-label">Reveal</span>
+                    <span className="worktree-info-label">
+                      {t((messages) => messages.navigation.reveal)}
+                    </span>
                     <button
                       type="button"
                       className="worktree-info-reveal"
@@ -398,14 +429,16 @@ export function MainHeader({
                             }
                           }
                         }}
-                        placeholder="Search or create branch"
+                        placeholder={t(
+                          (messages) => messages.navigation.searchOrCreateBranch,
+                        )}
                         className="branch-input"
                         autoCorrect="off"
                         autoCapitalize="none"
                         spellCheck={false}
                         autoFocus
                         data-tauri-drag-region="false"
-                        aria-label="Search branches"
+                        aria-label={t((messages) => messages.navigation.searchBranches)}
                       />
                       <button
                         type="button"
@@ -432,7 +465,7 @@ export function MainHeader({
                         }}
                         data-tauri-drag-region="false"
                       >
-                        Create
+                        {t((messages) => messages.common.create)}
                       </button>
                     </div>
                     {branchValidationMessage && (
@@ -440,7 +473,9 @@ export function MainHeader({
                     )}
                     {canCreate && !branchValidationMessage && (
                       <div className="branch-create-hint">
-                        Create branch “{trimmedQuery}”
+                        {t((messages) => messages.navigation.createBranch, {
+                          branch: trimmedQuery,
+                        })}
                       </div>
                     )}
                   </div>
@@ -454,7 +489,7 @@ export function MainHeader({
                     itemRole="menuitem"
                     itemDataTauriDragRegion="false"
                     emptyClassName="branch-empty"
-                    emptyText="No branches found"
+                    emptyText={t((messages) => messages.navigation.noBranchesFound)}
                     onSelect={async (branch) => {
                       if (branch.name === branchName) {
                         return;
@@ -545,9 +580,9 @@ export function MainHeader({
             className={`ghost main-header-action ds-tooltip-trigger${isTerminalOpen ? " is-active" : ""}`}
             onClick={onToggleTerminal}
             data-tauri-drag-region="false"
-            aria-label="Toggle terminal panel"
-            title="Terminal"
-            data-tooltip="Terminal"
+            aria-label={toggleTerminalLabel}
+            title={terminalLabel}
+            data-tooltip={terminalLabel}
             data-tooltip-placement="bottom"
           >
             <Terminal size={14} aria-hidden />
@@ -559,9 +594,9 @@ export function MainHeader({
           onClick={handleCopyClick}
           disabled={!canCopyThread || !onCopyThread}
           data-tauri-drag-region="false"
-          aria-label="Copy thread"
-          title="Copy thread"
-          data-tooltip="Copy thread"
+          aria-label={copyThreadLabel}
+          title={copyThreadLabel}
+          data-tooltip={copyThreadLabel}
           data-tooltip-placement="bottom"
         >
           <span className="main-header-icon" aria-hidden>

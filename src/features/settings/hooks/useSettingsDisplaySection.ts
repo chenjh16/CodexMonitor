@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "@/i18n";
 import type { AppSettings } from "@/types";
 import { clampUiScale } from "@utils/uiScale";
+import { isMacPlatform } from "@utils/shortcuts";
 import {
   DEFAULT_CODE_FONT_FAMILY,
   DEFAULT_UI_FONT_FAMILY,
@@ -54,6 +56,7 @@ export const useSettingsDisplaySection = ({
   onTestNotificationSound,
   onTestSystemNotification,
 }: UseSettingsDisplaySectionArgs): SettingsDisplaySectionProps => {
+  const { t } = useTranslation();
   const [scaleDraft, setScaleDraft] = useState(
     `${Math.round(clampUiScale(appSettings.uiScale) * 100)}%`,
   );
@@ -82,6 +85,15 @@ export const useSettingsDisplaySection = ({
     ? Number(trimmedScale.replace("%", ""))
     : Number.NaN;
   const parsedScale = Number.isFinite(parsedPercent) ? parsedPercent / 100 : null;
+  const scaleShortcutLabel = isMacPlatform() ? "Cmd" : "Ctrl";
+  const localizedScaleShortcutTitle = t(
+    (messages) => messages.settings.display.scaleShortcutTitle,
+    { shortcut: scaleShortcutLabel },
+  );
+  const localizedScaleShortcutText = t(
+    (messages) => messages.settings.display.scaleShortcutText,
+    { shortcut: scaleShortcutLabel },
+  );
 
   const handleCommitScale = async () => {
     if (parsedScale === null) {
@@ -150,8 +162,8 @@ export const useSettingsDisplaySection = ({
   return {
     appSettings,
     reduceTransparency,
-    scaleShortcutTitle,
-    scaleShortcutText,
+    scaleShortcutTitle: localizedScaleShortcutTitle || scaleShortcutTitle,
+    scaleShortcutText: localizedScaleShortcutText || scaleShortcutText,
     scaleDraft,
     uiFontDraft,
     codeFontDraft,

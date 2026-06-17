@@ -5,6 +5,7 @@ import type { SelectedLineRange } from "@pierre/diffs";
 import { WorkerPoolContextProvider } from "@pierre/diffs/react";
 import GitCommitHorizontal from "lucide-react/dist/esm/icons/git-commit-horizontal";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
+import { useTranslation } from "@/i18n";
 import type { ParsedDiffLine } from "../../../utils/diff";
 import { workerFactory } from "../../../utils/diffsWorker";
 import type {
@@ -146,6 +147,7 @@ export function GitDiffViewer({
   onActivePathChange,
   onInsertComposerText,
 }: GitDiffViewerProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const activePathRef = useRef<string | null>(null);
@@ -320,15 +322,15 @@ export function GitDiffViewer({
         return;
       }
       const confirmed = await ask(
-        `Discard changes in:\n\n${path}\n\nThis cannot be undone.`,
-        { title: "Discard changes", kind: "warning" },
+        t((messages) => messages.git.diff.discardSinglePrompt, { path }),
+        { title: t((messages) => messages.git.diff.discardTitle), kind: "warning" },
       );
       if (!confirmed) {
         return;
       }
       await onRevertFile(path);
     },
-    [onRevertFile],
+    [onRevertFile, t],
   );
 
   useEffect(() => {
@@ -453,15 +455,14 @@ export function GitDiffViewer({
 
   const emptyStateCopy = pullRequest
     ? {
-        title: "No file changes in this pull request",
-        subtitle:
-          "The pull request loaded, but there are no diff hunks to render for this selection.",
-        hint: "Try switching to another pull request or commit from the Git panel.",
+        title: t((messages) => messages.git.diff.noPrFileChanges),
+        subtitle: t((messages) => messages.git.diff.noPrFileChangesSubtitle),
+        hint: t((messages) => messages.git.diff.noPrFileChangesHint),
       }
     : {
-        title: "Working tree is clean",
-        subtitle: "No local changes were detected for the current workspace.",
-        hint: "Make an edit, stage a file, or select a commit to inspect changes here.",
+        title: t((messages) => messages.git.diff.workingTreeClean),
+        subtitle: t((messages) => messages.git.diff.workingTreeCleanSubtitle),
+        hint: t((messages) => messages.git.diff.workingTreeCleanHint),
       };
 
   return (
@@ -511,8 +512,8 @@ export function GitDiffViewer({
                 <button
                   type="button"
                   className="diff-viewer-header-action diff-viewer-header-action--discard"
-                  title="Discard changes in this file"
-                  aria-label="Discard changes in this file"
+                  title={t((messages) => messages.git.diff.discardFileTitle)}
+                  aria-label={t((messages) => messages.git.diff.discardFileTitle)}
                   onClick={(event) => {
                     event.preventDefault();
                     event.stopPropagation();

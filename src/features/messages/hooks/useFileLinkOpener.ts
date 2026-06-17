@@ -19,6 +19,7 @@ import {
   revealInFileManagerLabel,
 } from "../../../utils/platformPaths";
 import { resolveMountedWorkspacePath } from "../utils/mountedWorkspacePaths";
+import { useTranslation } from "@/i18n";
 
 type OpenTarget = {
   id: string;
@@ -97,6 +98,7 @@ export function useFileLinkOpener(
   openTargets: OpenAppTarget[],
   selectedOpenAppId: string,
 ) {
+  const { t } = useTranslation();
   const reportOpenError = useCallback(
     (error: unknown, context: Record<string, string | null>) => {
       const message = error instanceof Error ? error.message : String(error);
@@ -110,12 +112,12 @@ export function useFileLinkOpener(
         },
       );
       pushErrorToast({
-        title: "Couldn’t open file",
+        title: t((messages) => messages.messages.fileLinks.couldntOpenFile),
         message,
       });
       console.warn("Failed to open file link", { message, ...context });
     },
-    [],
+    [t],
   );
 
   const openFileLink = useCallback(
@@ -193,11 +195,15 @@ export function useFileLinkOpener(
           ? revealInFileManagerLabel()
           : target.kind === "command"
             ? command
-              ? `Open in ${target.label}`
-              : "Set command in Settings"
+              ? t((messages) => messages.messages.fileLinks.openIn, {
+                  target: target.label,
+                })
+              : t((messages) => messages.messages.fileLinks.setCommandInSettings)
             : appName
-              ? `Open in ${appName}`
-              : "Set app name in Settings";
+              ? t((messages) => messages.messages.fileLinks.openIn, {
+                  target: appName,
+                })
+              : t((messages) => messages.messages.fileLinks.setAppNameInSettings);
       const items = [
         await MenuItem.new({
           text: openLabel,
@@ -229,11 +235,11 @@ export function useFileLinkOpener(
               }),
             ]),
         await MenuItem.new({
-          text: "Download Linked File",
+          text: t((messages) => messages.messages.fileLinks.downloadLinkedFile),
           enabled: false,
         }),
         await MenuItem.new({
-          text: "Copy Link",
+          text: t((messages) => messages.messages.fileLinks.copyLink),
           action: async () => {
             const link = toFileUrl(resolvedPath, fileLocation.line, fileLocation.column);
             try {
@@ -252,7 +258,7 @@ export function useFileLinkOpener(
       const position = new LogicalPosition(event.clientX, event.clientY);
       await menu.popup(position, window);
     },
-    [openFileLink, openTargets, reportOpenError, selectedOpenAppId, workspacePath],
+    [openFileLink, openTargets, reportOpenError, selectedOpenAppId, t, workspacePath],
   );
 
   return { openFileLink, showFileLinkMenu };

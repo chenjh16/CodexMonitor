@@ -6,6 +6,7 @@ import type {
   TailscaleStatus,
   TcpDaemonStatus,
 } from "@/types";
+import { useTranslation, type Translator } from "@/i18n";
 import {
   listWorkspaces,
   tailscaleDaemonCommandPreview as fetchTailscaleDaemonCommandPreview,
@@ -94,50 +95,66 @@ type RemoteBackendTarget = AppSettings["remoteBackends"][number];
 const createRemoteBackendId = () =>
   `remote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-const buildFallbackRemoteBackend = (settings: AppSettings): RemoteBackendTarget => ({
+const buildFallbackRemoteBackend = (
+  settings: AppSettings,
+  t: Translator,
+): RemoteBackendTarget => ({
   id: settings.activeRemoteBackendId ?? "remote-default",
-  name: "Primary remote",
+  name: t((messages) => messages.settings.serverSection.primaryRemote),
   provider: "tcp",
   host: settings.remoteBackendHost,
   token: settings.remoteBackendToken,
   lastConnectedAtMs: null,
 });
 
-const getConfiguredRemoteBackends = (settings: AppSettings): RemoteBackendTarget[] => {
+const getConfiguredRemoteBackends = (
+  settings: AppSettings,
+  t: Translator,
+): RemoteBackendTarget[] => {
   if (settings.remoteBackends.length > 0) {
     return settings.remoteBackends;
   }
-  return [buildFallbackRemoteBackend(settings)];
+  return [buildFallbackRemoteBackend(settings, t)];
 };
 
-const getActiveRemoteBackend = (settings: AppSettings): RemoteBackendTarget => {
-  const configured = getConfiguredRemoteBackends(settings);
+const getActiveRemoteBackend = (
+  settings: AppSettings,
+  t: Translator,
+): RemoteBackendTarget => {
+  const configured = getConfiguredRemoteBackends(settings, t);
   return configured.find((entry) => entry.id === settings.activeRemoteBackendId) ?? configured[0];
 };
 
-const validateRemoteHost = (value: string): string | null => {
+const validateRemoteHost = (value: string, t: Translator): string | null => {
   const trimmed = value.trim();
   if (!trimmed) {
-    return "Host is required.";
+    return t((messages) => messages.settings.serverSection.hostRequired);
   }
   const match = trimmed.match(/^([^:\s]+|\[[^\]]+\]):([0-9]{1,5})$/);
   if (!match) {
-    return "Use host:port (for example `macbook.tailnet.ts.net:4732`).";
+    return t((messages) => messages.settings.serverSection.hostPortHelp);
   }
   const port = Number(match[2]);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    return "Port must be between 1 and 65535.";
+    return t((messages) => messages.settings.serverSection.portRange);
   }
   return null;
 };
 
-const buildNextRemoteName = (remoteBackends: RemoteBackendTarget[]) => {
+const buildNextRemoteName = (
+  remoteBackends: RemoteBackendTarget[],
+  t: Translator,
+) => {
   const normalized = new Set(remoteBackends.map((entry) => entry.name.trim().toLowerCase()));
   let index = remoteBackends.length + 1;
-  let candidate = `Remote ${index}`;
+  let candidate = t((messages) => messages.settings.serverSection.remoteNameIndexed, {
+    index,
+  });
   while (normalized.has(candidate.toLowerCase())) {
     index += 1;
-    candidate = `Remote ${index}`;
+    candidate = t((messages) => messages.settings.serverSection.remoteNameIndexed, {
+      index,
+    });
   }
   return candidate;
 };
@@ -147,7 +164,8 @@ export const useSettingsServerSection = ({
   onUpdateAppSettings,
   onMobileConnectSuccess,
 }: UseSettingsServerSectionArgs): SettingsServerSectionProps => {
-  const initialActiveRemoteBackend = getActiveRemoteBackend(appSettings);
+  const { t } = useTranslation();
+  const initialActiveRemoteBackend = getActiveRemoteBackend(appSettings, t);
   const [remoteNameDraft, setRemoteNameDraft] = useState(initialActiveRemoteBackend.name);
   const [remoteHostDraft, setRemoteHostDraft] = useState(initialActiveRemoteBackend.host);
   const [remoteTokenDraft, setRemoteTokenDraft] = useState(initialActiveRemoteBackend.token ?? "");
@@ -172,7 +190,10 @@ export const useSettingsServerSection = ({
   const mobilePlatform = useMemo(() => isMobilePlatform(), []);
 
   const latestSettingsRef = useRef(appSettings);
-  const activeRemoteBackend = useMemo(() => getActiveRemoteBackend(appSettings), [appSettings]);
+  const activeRemoteBackend = useMemo(
+    () => getActiveRemoteBackend(appSettings, t),
+    [appSettings, t],
+  );
 
   const setRemoteStatus = useCallback((message: string | null, isError = false) => {
     setRemoteStatusText(message);
@@ -196,7 +217,11 @@ export const useSettingsServerSection = ({
     index: number,
   ): RemoteBackendTarget => ({
     id: entry.id?.trim() || `remote-${index + 1}`,
-    name: entry.name?.trim() || `Remote ${index + 1}`,
+    name:
+      entry.name?.trim() ||
+      t((messages) => messages.settings.serverSection.remoteNameIndexed, {
+        index: index + 1,
+      }),
     provider: "tcp",
     host: entry.host?.trim() || DEFAULT_REMOTE_HOST,
     token: entry.token?.trim() ? entry.token.trim() : null,
@@ -214,7 +239,12 @@ export const useSettingsServerSection = ({
     ): AppSettings => {
       const normalizedBackends = remoteBackends.length
         ? remoteBackends.map(normalizeRemoteBackendEntry)
-        : [normalizeRemoteBackendEntry(buildFallbackRemoteBackend(latestSettings), 0)];
+        : [
+            normalizeRemoteBackendEntry(
+              buildFallbackRemoteBackend(latestSettings, t),
+              0,
+            ),
+          ];
       const active =
         normalizedBackends.find((entry) => entry.id === preferredActiveId) ??
         normalizedBackends.find((entry) => entry.id === latestSettings.activeRemoteBackendId) ??
@@ -233,7 +263,7 @@ export const useSettingsServerSection = ({
           : {}),
       };
     },
-    [mobilePlatform],
+    [mobilePlatform, t],
   );
 
   const persistRemoteBackends = useCallback(
@@ -263,8 +293,8 @@ export const useSettingsServerSection = ({
   const updateActiveRemoteBackend = useCallback(
     async (patch: Partial<RemoteBackendTarget>) => {
       const latestSettings = latestSettingsRef.current;
-      const active = getActiveRemoteBackend(latestSettings);
-      const nextBackends = [...getConfiguredRemoteBackends(latestSettings)];
+      const active = getActiveRemoteBackend(latestSettings, t);
+      const nextBackends = [...getConfiguredRemoteBackends(latestSettings, t)];
       const activeIndex = nextBackends.findIndex((entry) => entry.id === active.id);
       const safeIndex = activeIndex >= 0 ? activeIndex : 0;
       nextBackends[safeIndex] = {
@@ -274,12 +304,12 @@ export const useSettingsServerSection = ({
       };
       await persistRemoteBackends(nextBackends, nextBackends[safeIndex].id);
     },
-    [persistRemoteBackends],
+    [persistRemoteBackends, t],
   );
 
   const applyRemoteHost = async (rawValue: string) => {
     const nextHost = rawValue.trim();
-    const validationError = validateRemoteHost(nextHost);
+    const validationError = validateRemoteHost(nextHost, t);
     if (validationError) {
       setRemoteHostError(validationError);
       setRemoteStatus(validationError, true);
@@ -289,25 +319,27 @@ export const useSettingsServerSection = ({
     setRemoteHostError(null);
     setRemoteHostDraft(normalizedHost);
     await updateActiveRemoteBackend({ host: normalizedHost });
-    setRemoteStatus("Remote host saved.");
+    setRemoteStatus(t((messages) => messages.settings.serverSection.remoteHostSaved));
     return true;
   };
 
   const handleCommitRemoteName = async () => {
     const latestSettings = latestSettingsRef.current;
-    const active = getActiveRemoteBackend(latestSettings);
+    const active = getActiveRemoteBackend(latestSettings, t);
     const nextName = remoteNameDraft.trim();
     if (!nextName) {
-      const message = "Name is required.";
+      const message = t((messages) => messages.settings.serverSection.nameRequired);
       setRemoteNameError(message);
       setRemoteStatus(message, true);
       return;
     }
-    const duplicate = getConfiguredRemoteBackends(latestSettings).some(
+    const duplicate = getConfiguredRemoteBackends(latestSettings, t).some(
       (entry) => entry.id !== active.id && entry.name.trim().toLowerCase() === nextName.toLowerCase(),
     );
     if (duplicate) {
-      const message = `A remote named "${nextName}" already exists.`;
+      const message = t((messages) => messages.settings.serverSection.remoteNameExists, {
+        name: nextName,
+      });
       setRemoteNameError(message);
       setRemoteStatus(message, true);
       return;
@@ -315,7 +347,11 @@ export const useSettingsServerSection = ({
     setRemoteNameError(null);
     setRemoteNameDraft(nextName);
     await updateActiveRemoteBackend({ name: nextName });
-    setRemoteStatus(`Saved remote name "${nextName}".`);
+    setRemoteStatus(
+      t((messages) => messages.settings.serverSection.savedRemoteName, {
+        name: nextName,
+      }),
+    );
   };
 
   const handleCommitRemoteHost = async () => {
@@ -326,26 +362,30 @@ export const useSettingsServerSection = ({
     const nextToken = remoteTokenDraft.trim() ? remoteTokenDraft.trim() : null;
     setRemoteTokenDraft(nextToken ?? "");
     await updateActiveRemoteBackend({ token: nextToken });
-    setRemoteStatus("Remote token saved.");
+    setRemoteStatus(t((messages) => messages.settings.serverSection.remoteTokenSaved));
   };
 
   const handleSelectRemoteBackend = async (id: string) => {
     const latestSettings = latestSettingsRef.current;
-    const candidates = getConfiguredRemoteBackends(latestSettings);
+    const candidates = getConfiguredRemoteBackends(latestSettings, t);
     const selected = candidates.find((entry) => entry.id === id);
     if (!selected) {
       return;
     }
     await persistRemoteBackends(candidates, id);
-    setRemoteStatus(`Active remote set to "${selected.name}".`);
+    setRemoteStatus(
+      t((messages) => messages.settings.serverSection.activeRemoteSet, {
+        name: selected.name,
+      }),
+    );
   };
 
   const handleAddRemoteBackend = async (draft: AddRemoteBackendDraft) => {
     const latestSettings = latestSettingsRef.current;
-    const existingBackends = getConfiguredRemoteBackends(latestSettings);
+    const existingBackends = getConfiguredRemoteBackends(latestSettings, t);
     const nextName = draft.name.trim();
     if (!nextName) {
-      const message = "Name is required.";
+      const message = t((messages) => messages.settings.serverSection.nameRequired);
       setRemoteStatus(message, true);
       throw new Error(message);
     }
@@ -353,19 +393,21 @@ export const useSettingsServerSection = ({
       (entry) => entry.name.trim().toLowerCase() === nextName.toLowerCase(),
     );
     if (duplicate) {
-      const message = `A remote named "${nextName}" already exists.`;
+      const message = t((messages) => messages.settings.serverSection.remoteNameExists, {
+        name: nextName,
+      });
       setRemoteStatus(message, true);
       throw new Error(message);
     }
     const nextHost = draft.host.trim();
-    const hostError = validateRemoteHost(nextHost);
+    const hostError = validateRemoteHost(nextHost, t);
     if (hostError) {
       setRemoteStatus(hostError, true);
       throw new Error(hostError);
     }
     const nextToken = draft.token.trim() ? draft.token.trim() : null;
     if (!nextToken) {
-      const message = "Remote backend token is required.";
+      const message = t((messages) => messages.settings.serverSection.remoteTokenRequired);
       setRemoteStatus(message, true);
       throw new Error(message);
     }
@@ -396,7 +438,11 @@ export const useSettingsServerSection = ({
 
       const workspaces = await listWorkspaces();
       const workspaceCount = workspaces.length;
-      const workspaceWord = workspaceCount === 1 ? "workspace" : "workspaces";
+      const workspaceWord = t(
+        workspaceCount === 1
+          ? (messages) => messages.settings.serverSection.workspaceOne
+          : (messages) => messages.settings.serverSection.workspaceOther,
+      );
       const connectedBackends = candidateBackends.map((entry) =>
         entry.id === nextId ? { ...entry, lastConnectedAtMs: Date.now() } : entry,
       );
@@ -408,7 +454,11 @@ export const useSettingsServerSection = ({
       await onUpdateAppSettings(connectedSettings);
       latestSettingsRef.current = connectedSettings;
       setRemoteStatus(
-        `Added "${nextName}" and connected. ${workspaceCount} ${workspaceWord} reachable on the remote backend.`,
+        t((messages) => messages.settings.serverSection.addedRemoteConnected, {
+          name: nextName,
+          count: workspaceCount,
+          workspace: workspaceWord,
+        }),
       );
       await onMobileConnectSuccess?.();
     } catch (error) {
@@ -420,7 +470,10 @@ export const useSettingsServerSection = ({
           // Keep the original connection error surfaced below.
         }
       }
-      const message = formatErrorMessage(error, "Unable to connect to the new remote backend.");
+      const message = formatErrorMessage(
+        error,
+        t((messages) => messages.settings.serverSection.unableToConnectNewRemote),
+      );
       setRemoteStatus(message, true);
       throw new Error(message);
     }
@@ -440,7 +493,7 @@ export const useSettingsServerSection = ({
 
   const handleMoveRemoteBackend = async (id: string, direction: "up" | "down") => {
     const latestSettings = latestSettingsRef.current;
-    const nextBackends = [...getConfiguredRemoteBackends(latestSettings)];
+    const nextBackends = [...getConfiguredRemoteBackends(latestSettings, t)];
     const index = nextBackends.findIndex((entry) => entry.id === id);
     if (index < 0) {
       return;
@@ -453,14 +506,23 @@ export const useSettingsServerSection = ({
     nextBackends[index] = nextBackends[targetIndex];
     nextBackends[targetIndex] = entry;
     await persistRemoteBackends(nextBackends);
-    setRemoteStatus(`Moved "${entry.name}" ${direction}.`);
+    setRemoteStatus(
+      t(
+        direction === "up"
+          ? (messages) => messages.settings.serverSection.movedRemoteUp
+          : (messages) => messages.settings.serverSection.movedRemoteDown,
+        {
+        name: entry.name,
+        },
+      ),
+    );
   };
 
   const handleDeleteRemoteBackend = async (id: string) => {
     const latestSettings = latestSettingsRef.current;
-    const existingBackends = getConfiguredRemoteBackends(latestSettings);
+    const existingBackends = getConfiguredRemoteBackends(latestSettings, t);
     if (existingBackends.length <= 1) {
-      setRemoteStatus("You need at least one remote.", true);
+      setRemoteStatus(t((messages) => messages.settings.serverSection.needOneRemote), true);
       return;
     }
     const index = existingBackends.findIndex((entry) => entry.id === id);
@@ -474,7 +536,11 @@ export const useSettingsServerSection = ({
         ? remaining[Math.min(index, remaining.length - 1)]?.id ?? remaining[0]?.id ?? null
         : latestSettings.activeRemoteBackendId;
     await persistRemoteBackends(remaining, nextActiveId);
-    setRemoteStatus(`Deleted "${removed.name}".`);
+    setRemoteStatus(
+      t((messages) => messages.settings.serverSection.deletedRemote, {
+        name: removed.name,
+      }),
+    );
   };
 
   const handleMobileConnectTest = () => {
@@ -484,11 +550,13 @@ export const useSettingsServerSection = ({
 
       if (!nextToken) {
         setMobileConnectStatusError(true);
-        setMobileConnectStatusText("Remote backend token is required.");
+        setMobileConnectStatusText(
+          t((messages) => messages.settings.serverSection.remoteTokenRequired),
+        );
         return;
       }
 
-      const hostError = validateRemoteHost(remoteHostDraft);
+      const hostError = validateRemoteHost(remoteHostDraft, t);
       if (hostError) {
         setRemoteHostError(hostError);
         setMobileConnectStatusError(true);
@@ -509,20 +577,29 @@ export const useSettingsServerSection = ({
 
         const workspaces = await listWorkspaces();
         const workspaceCount = workspaces.length;
-        const workspaceWord = workspaceCount === 1 ? "workspace" : "workspaces";
+        const workspaceWord = t(
+          workspaceCount === 1
+            ? (messages) => messages.settings.serverSection.workspaceOne
+            : (messages) => messages.settings.serverSection.workspaceOther,
+        );
         try {
           await updateActiveRemoteBackend({ lastConnectedAtMs: Date.now() });
         } catch {
           // Keep successful connectivity outcome even if timestamp persistence fails.
         }
         setMobileConnectStatusText(
-          `Connected. ${workspaceCount} ${workspaceWord} reachable on the remote backend.`,
+          t((messages) => messages.settings.serverSection.connectedRemote, {
+            count: workspaceCount,
+            workspace: workspaceWord,
+          }),
         );
         await onMobileConnectSuccess?.();
       } catch (error) {
         setMobileConnectStatusError(true);
         setMobileConnectStatusText(
-          error instanceof Error ? error.message : "Unable to connect to remote backend.",
+          error instanceof Error
+            ? error.message
+            : t((messages) => messages.settings.serverSection.unableToConnectRemote),
         );
       } finally {
         setMobileConnectBusy(false);
@@ -547,7 +624,10 @@ export const useSettingsServerSection = ({
         setTailscaleStatus(status);
       } catch (error) {
         setTailscaleStatusError(
-          formatErrorMessage(error, "Unable to load Tailscale status."),
+          formatErrorMessage(
+            error,
+            t((messages) => messages.settings.serverSection.unableToLoadTailscaleStatus),
+          ),
         );
       } finally {
         setTailscaleStatusBusy(false);
@@ -564,7 +644,10 @@ export const useSettingsServerSection = ({
         setTailscaleCommandPreview(preview);
       } catch (error) {
         setTailscaleCommandError(
-          formatErrorMessage(error, "Unable to build Tailscale daemon command."),
+          formatErrorMessage(
+            error,
+            t((messages) => messages.settings.serverSection.unableToBuildTailscaleCommand),
+          ),
         );
       } finally {
         setTailscaleCommandBusy(false);
@@ -595,7 +678,7 @@ export const useSettingsServerSection = ({
             ? error.message
             : typeof error === "string"
               ? error
-              : "Unable to update mobile access daemon status.";
+              : t((messages) => messages.settings.serverSection.unableToUpdateDaemonStatus);
         setTcpDaemonStatus((prev) => ({
           state: "error",
           pid: null,
@@ -607,7 +690,7 @@ export const useSettingsServerSection = ({
         setTcpDaemonBusyAction(null);
       }
     },
-    [],
+    [t],
   );
 
   const handleTcpDaemonStart = useCallback(async () => {
@@ -644,9 +727,11 @@ export const useSettingsServerSection = ({
   return {
     appSettings,
     onUpdateAppSettings,
-    remoteBackends: getConfiguredRemoteBackends(appSettings),
+    remoteBackends: getConfiguredRemoteBackends(appSettings, t),
     activeRemoteBackendId:
-      appSettings.activeRemoteBackendId ?? getConfiguredRemoteBackends(appSettings)[0]?.id ?? null,
+      appSettings.activeRemoteBackendId ??
+      getConfiguredRemoteBackends(appSettings, t)[0]?.id ??
+      null,
     remoteStatusText,
     remoteStatusError,
     remoteNameError,
@@ -654,7 +739,10 @@ export const useSettingsServerSection = ({
     remoteNameDraft,
     remoteHostDraft,
     remoteTokenDraft,
-    nextRemoteNameSuggestion: buildNextRemoteName(getConfiguredRemoteBackends(appSettings)),
+    nextRemoteNameSuggestion: buildNextRemoteName(
+      getConfiguredRemoteBackends(appSettings, t),
+      t,
+    ),
     tailscaleStatus,
     tailscaleStatusBusy,
     tailscaleStatusError,

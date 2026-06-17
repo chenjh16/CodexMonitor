@@ -10,6 +10,7 @@ import {
   getPromptArgumentHint,
 } from "../../../utils/customPrompts";
 import { isComposingEvent } from "../../../utils/keys";
+import { useTranslation } from "@/i18n";
 
 type Skill = { name: string; description?: string };
 type UseComposerAutocompleteStateArgs = {
@@ -84,6 +85,7 @@ export function useComposerAutocompleteState({
   setSelectionStart,
   onItemApplied,
 }: UseComposerAutocompleteStateArgs) {
+  const { t } = useTranslation();
   const skillItems = useMemo<AutocompleteItem[]>(
     () => [
       ...skills.map((skill) => ({
@@ -152,56 +154,56 @@ export function useComposerAutocompleteState({
       {
         id: "compact",
         label: "compact",
-        description: "compact the active thread context",
+        description: t((messages) => messages.composer.autocomplete.compact),
         insertText: "compact",
         group: "Slash",
       },
       {
         id: "fast",
         label: "fast",
-        description: "toggle Fast mode for upcoming turns",
+        description: t((messages) => messages.composer.autocomplete.fast),
         insertText: "fast",
         group: "Slash",
       },
       {
         id: "fork",
         label: "fork",
-        description: "branch into a new thread",
+        description: t((messages) => messages.composer.autocomplete.fork),
         insertText: "fork",
         group: "Slash",
       },
       {
         id: "mcp",
         label: "mcp",
-        description: "list configured MCP tools",
+        description: t((messages) => messages.composer.autocomplete.mcp),
         insertText: "mcp",
         group: "Slash",
       },
       {
         id: "new",
         label: "new",
-        description: "start a new chat",
+        description: t((messages) => messages.composer.autocomplete.new),
         insertText: "new",
         group: "Slash",
       },
       {
         id: "review",
         label: "review",
-        description: "start a code review",
+        description: t((messages) => messages.composer.autocomplete.review),
         insertText: "review",
         group: "Slash",
       },
       {
         id: "resume",
         label: "resume",
-        description: "refresh the active thread",
+        description: t((messages) => messages.composer.autocomplete.resume),
         insertText: "resume",
         group: "Slash",
       },
       {
         id: "status",
         label: "status",
-        description: "show session status",
+        description: t((messages) => messages.composer.autocomplete.status),
         insertText: "status",
         group: "Slash",
       },
@@ -210,13 +212,13 @@ export function useComposerAutocompleteState({
       commands.push({
         id: "apps",
         label: "apps",
-        description: "list available apps",
+        description: t((messages) => messages.composer.autocomplete.apps),
         insertText: "apps",
         group: "Slash",
       });
     }
     return commands.sort((a, b) => a.label.localeCompare(b.label));
-  }, [appsEnabled]);
+  }, [appsEnabled, t]);
 
   const slashItems = useMemo<AutocompleteItem[]>(
     () => [...slashCommandItems, ...promptItems],

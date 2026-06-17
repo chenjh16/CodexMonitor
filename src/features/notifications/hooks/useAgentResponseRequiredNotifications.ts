@@ -7,6 +7,7 @@ import type {
 import { sendNotification } from "../../../services/tauri";
 import { getApprovalCommandInfo } from "../../../utils/approvalRules";
 import { useAppServerEvents } from "../../app/hooks/useAppServerEvents";
+import { createTranslator } from "@/i18n";
 
 const MAX_BODY_LENGTH = 200;
 const MIN_NOTIFICATION_SPACING_MS = 1500;
@@ -48,6 +49,13 @@ type ResponseRequiredNotificationOptions = {
   isWindowFocused: boolean;
   approvals: ApprovalRequest[];
   userInputRequests: RequestUserInputRequest[];
+  labels?: {
+    approvalNeeded: string;
+    question: string;
+    inputNeeded: string;
+    planReady: string;
+    planReadyBody: string;
+  };
   subagentNotificationsEnabled?: boolean;
   isSubagentThread?: (workspaceId: string, threadId: string) => boolean;
   getWorkspaceName?: (workspaceId: string) => string | undefined;
@@ -65,6 +73,7 @@ export function useAgentResponseRequiredNotifications({
   isWindowFocused,
   approvals,
   userInputRequests,
+  labels,
   subagentNotificationsEnabled = true,
   isSubagentThread,
   getWorkspaceName,
@@ -78,6 +87,22 @@ export function useAgentResponseRequiredNotifications({
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [retrySignal, setRetrySignal] = useState(0);
   const [pendingPlansSignal, setPendingPlansSignal] = useState(0);
+  const fallbackTranslator = createTranslator("system").t;
+  const notificationLabels = labels ?? {
+    approvalNeeded: fallbackTranslator(
+      (messages) => messages.messages.notifications.approvalNeeded,
+    ),
+    question: fallbackTranslator((messages) => messages.messages.notifications.question),
+    inputNeeded: fallbackTranslator(
+      (messages) => messages.messages.notifications.inputNeeded,
+    ),
+    planReady: fallbackTranslator(
+      (messages) => messages.messages.notifications.planReady,
+    ),
+    planReadyBody: fallbackTranslator(
+      (messages) => messages.messages.notifications.planReadyBody,
+    ),
+  };
 
   const canNotifyNow = useCallback(() => {
     if (!enabled) {
@@ -224,8 +249,8 @@ export function useAgentResponseRequiredNotifications({
 
     const workspaceName = getWorkspaceName?.(latestUnnotifiedApproval.workspace_id);
     const title = workspaceName
-      ? `Approval needed — ${workspaceName}`
-      : "Approval needed";
+      ? `${notificationLabels.approvalNeeded} — ${workspaceName}`
+      : notificationLabels.approvalNeeded;
     const commandInfo = getApprovalCommandInfo(latestUnnotifiedApproval.params ?? {});
     const body = commandInfo?.preview
       ? truncateText(commandInfo.preview, MAX_BODY_LENGTH)
@@ -242,6 +267,7 @@ export function useAgentResponseRequiredNotifications({
     canNotifyNow,
     getWorkspaceName,
     latestUnnotifiedApproval,
+    notificationLabels.approvalNeeded,
     notify,
     retrySignal,
     scheduleRetry,
@@ -283,9 +309,14 @@ export function useAgentResponseRequiredNotifications({
     notifiedUserInputsRef.current.add(questionKey);
 
     const workspaceName = getWorkspaceName?.(latestUnnotifiedQuestion.workspace_id);
-    const title = workspaceName ? `Question — ${workspaceName}` : "Question";
+    const title = workspaceName
+      ? `${notificationLabels.question} — ${workspaceName}`
+      : notificationLabels.question;
     const first = latestUnnotifiedQuestion.params.questions[0];
-    const bodyRaw = first?.header?.trim() || first?.question?.trim() || "Your input is needed.";
+    const bodyRaw =
+      first?.header?.trim() ||
+      first?.question?.trim() ||
+      notificationLabels.inputNeeded;
     const body = truncateText(bodyRaw, MAX_BODY_LENGTH);
 
     void notify(title, body, {
@@ -302,6 +333,8 @@ export function useAgentResponseRequiredNotifications({
     canNotifyNow,
     getWorkspaceName,
     latestUnnotifiedQuestion,
+    notificationLabels.inputNeeded,
+    notificationLabels.question,
     notify,
     retrySignal,
     scheduleRetry,
@@ -355,11 +388,13 @@ export function useAgentResponseRequiredNotifications({
         return;
       }
       const workspaceName = getWorkspaceName?.(workspaceId);
-      const title = workspaceName ? `Plan ready — ${workspaceName}` : "Plan ready";
+      const title = workspaceName
+        ? `${notificationLabels.planReady} — ${workspaceName}`
+        : notificationLabels.planReady;
       const text = String(item.text ?? "").trim();
       const body = text
         ? truncateText(text.split("\n")[0] ?? text, MAX_BODY_LENGTH)
-        : "Plan is ready. Open CodexMonitor to respond.";
+        : notificationLabels.planReadyBody;
       const extra = {
         kind: "response_required",
         type: "plan",
@@ -377,7 +412,15 @@ export function useAgentResponseRequiredNotifications({
 
       void notify(title, body, extra);
     },
-    [canNotifyNow, getWorkspaceName, notify, scheduleRetry, shouldMuteSubagentThread],
+    [
+      canNotifyNow,
+      getWorkspaceName,
+      notificationLabels.planReady,
+      notificationLabels.planReadyBody,
+      notify,
+      scheduleRetry,
+      shouldMuteSubagentThread,
+    ],
   );
 
   useAppServerEvents(

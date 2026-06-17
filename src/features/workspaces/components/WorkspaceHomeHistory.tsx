@@ -8,6 +8,7 @@ import type {
   WorkspaceHomeRunInstance,
 } from "../hooks/useWorkspaceHome";
 import { buildLabelCounts } from "./workspaceHomeHelpers";
+import { countLabel, useTranslation } from "@/i18n";
 
 type WorkspaceHomeHistoryProps = {
   runs: WorkspaceHomeRun[];
@@ -34,6 +35,7 @@ function WorkspaceHomeInstanceList({
   threadStatusById,
   onSelectInstance,
 }: WorkspaceHomeInstanceListProps) {
+  const { t } = useTranslation();
   const labelCounts = buildLabelCounts(instances);
 
   return (
@@ -48,6 +50,12 @@ function WorkspaceHomeInstanceList({
           totalForLabel > 1
             ? `${instance.modelLabel} ${instance.sequence}`
             : instance.modelLabel;
+        const statusLabel =
+          status.statusLabel === "Running"
+            ? t((messages) => messages.workspaceHome.history.running)
+            : status.statusLabel === "Reviewing"
+              ? t((messages) => messages.workspaceHome.history.reviewing)
+              : t((messages) => messages.workspaceHome.history.idle);
 
         return (
           <button
@@ -62,7 +70,7 @@ function WorkspaceHomeInstanceList({
                 status.isRunning ? " is-running" : ""
               }`}
             >
-              {status.statusLabel}
+              {statusLabel}
             </span>
           </button>
         );
@@ -80,15 +88,33 @@ export function WorkspaceHomeHistory({
   threadStatusById,
   onSelectInstance,
 }: WorkspaceHomeHistoryProps) {
+  const { language, t } = useTranslation();
+  const locale = language === "zh-CN" ? "zh-CN" : "en";
+  const instanceLabel = (count: number) =>
+    countLabel(
+      count,
+      (messages) => messages.workspaceHome.history.instanceOne,
+      (messages) => messages.workspaceHome.history.instanceOther,
+      t,
+    );
+  const threadLabel = (count: number) =>
+    countLabel(
+      count,
+      (messages) => messages.workspaceHome.history.threadOne,
+      (messages) => messages.workspaceHome.history.threadOther,
+      t,
+    );
   return (
     <>
       <div className="workspace-home-runs">
         <div className="workspace-home-section-header">
-          <div className="workspace-home-section-title">Recent runs</div>
+          <div className="workspace-home-section-title">
+            {t((messages) => messages.workspaceHome.history.recentRuns)}
+          </div>
         </div>
         {runs.length === 0 ? (
           <div className="workspace-home-empty">
-            Start a run to see its instances tracked here.
+            {t((messages) => messages.workspaceHome.history.startRunEmpty)}
           </div>
         ) : (
           <div className="workspace-home-run-grid">
@@ -101,14 +127,23 @@ export function WorkspaceHomeHistory({
                     <div>
                       <div className="workspace-home-run-title">{run.title}</div>
                       <div className="workspace-home-run-meta">
-                        {run.mode === "local" ? "Local" : "Worktree"} · {run.instances.length} instance
-                        {run.instances.length === 1 ? "" : "s"}
-                        {run.status === "failed" && " · Failed"}
-                        {run.status === "partial" && " · Partial"}
+                        {run.mode === "local"
+                          ? t((messages) => messages.workspaceHome.runControls.local)
+                          : t((messages) => messages.workspaceHome.runControls.worktree)}
+                        {" · "}
+                        {run.instances.length} {instanceLabel(run.instances.length)}
+                        {run.status === "failed" &&
+                          ` · ${t((messages) => messages.workspaceHome.history.failed)}`}
+                        {run.status === "partial" &&
+                          ` · ${t((messages) => messages.workspaceHome.history.partial)}`}
                       </div>
                     </div>
                     <div className="workspace-home-run-time">
-                      {formatRelativeTime(run.createdAt)}
+                      {formatRelativeTime(
+                        run.createdAt,
+                        locale,
+                        t((messages) => messages.time.now),
+                      )}
                     </div>
                   </div>
                   {run.error && <div className="workspace-home-run-error">{run.error}</div>}
@@ -121,7 +156,9 @@ export function WorkspaceHomeHistory({
                       ))}
                       {run.instanceErrors.length > 2 && (
                         <div className="workspace-home-run-error-item">
-                          +{run.instanceErrors.length - 2} more
+                          {t((messages) => messages.workspaceHome.history.more, {
+                            count: run.instanceErrors.length - 2,
+                          })}
                         </div>
                       )}
                     </div>
@@ -136,13 +173,13 @@ export function WorkspaceHomeHistory({
                     />
                   ) : run.status === "failed" ? (
                     <div className="workspace-home-empty">
-                      No instances were started.
+                      {t((messages) => messages.workspaceHome.history.noInstances)}
                     </div>
                   ) : (
                     <div className="workspace-home-empty workspace-home-pending">
                       <span className="working-spinner" aria-hidden />
                       <span className="workspace-home-pending-text">
-                        Instances are preparing...
+                        {t((messages) => messages.workspaceHome.history.preparing)}
                       </span>
                     </div>
                   )}
@@ -155,26 +192,34 @@ export function WorkspaceHomeHistory({
 
       <div className="workspace-home-runs">
         <div className="workspace-home-section-header">
-          <div className="workspace-home-section-title">Recent threads</div>
+          <div className="workspace-home-section-title">
+            {t((messages) => messages.workspaceHome.history.recentThreads)}
+          </div>
         </div>
         {recentThreadInstances.length === 0 ? (
           <div className="workspace-home-empty">
-            Threads from the sidebar will appear here.
+            {t((messages) => messages.workspaceHome.history.threadsEmpty)}
           </div>
         ) : (
           <div className="workspace-home-run-grid">
             <div className="workspace-home-run-card">
               <div className="workspace-home-run-header">
                 <div>
-                  <div className="workspace-home-run-title">Agents activity</div>
+                  <div className="workspace-home-run-title">
+                    {t((messages) => messages.workspaceHome.history.agentsActivity)}
+                  </div>
                   <div className="workspace-home-run-meta">
-                    {recentThreadInstances.length} thread
-                    {recentThreadInstances.length === 1 ? "" : "s"}
+                    {recentThreadInstances.length}{" "}
+                    {threadLabel(recentThreadInstances.length)}
                   </div>
                 </div>
                 {recentThreadsUpdatedAt ? (
                   <div className="workspace-home-run-time">
-                    {formatRelativeTime(recentThreadsUpdatedAt)}
+                    {formatRelativeTime(
+                      recentThreadsUpdatedAt,
+                      locale,
+                      t((messages) => messages.time.now),
+                    )}
                   </div>
                 ) : null}
               </div>

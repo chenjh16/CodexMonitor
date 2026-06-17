@@ -6,6 +6,7 @@ import {
   PopoverSurface,
 } from "../../design-system/components/popover/PopoverPrimitives";
 import { useMenuController } from "../../app/hooks/useMenuController";
+import { countLabel, useTranslation } from "@/i18n";
 
 type ComposerQueueProps = {
   queuedMessages: QueuedMessage[];
@@ -20,13 +21,16 @@ export function ComposerQueue({
   onEditQueued,
   onDeleteQueued,
 }: ComposerQueueProps) {
+  const { t } = useTranslation();
   if (queuedMessages.length === 0) {
     return null;
   }
 
   return (
     <div className="composer-queue">
-      <div className="composer-queue-title">Queued</div>
+      <div className="composer-queue-title">
+        {t((messages) => messages.composer.queued)}
+      </div>
       {pausedReason ? (
         <div className="composer-queue-hint">{pausedReason}</div>
       ) : null}
@@ -36,12 +40,23 @@ export function ComposerQueue({
             <span className="composer-queue-text">
               {item.text ||
                 (item.images?.length
-                  ? item.images.length === 1
-                    ? "Image"
-                    : "Images"
+                  ? countLabel(
+                      item.images.length,
+                      (messages) => messages.composer.image,
+                      (messages) => messages.composer.images,
+                      t,
+                    )
                   : "")}
               {item.images?.length
-                ? ` · ${item.images.length} image${item.images.length === 1 ? "" : "s"}`
+                ? ` · ${t((messages) => messages.composer.queuedImageCount, {
+                    count: item.images.length,
+                    image: countLabel(
+                      item.images.length,
+                      (messages) => messages.composer.image,
+                      (messages) => messages.composer.images,
+                      t,
+                    ),
+                  })}`
                 : ""}
             </span>
             <QueueMenuButton
@@ -63,6 +78,7 @@ type QueueMenuButtonProps = {
 };
 
 function QueueMenuButton({ item, onEditQueued, onDeleteQueued }: QueueMenuButtonProps) {
+  const { t } = useTranslation();
   const menu = useMenuController();
   const handleToggleMenu = useCallback(
     (event: ReactMouseEvent<HTMLButtonElement>) => {
@@ -89,7 +105,7 @@ function QueueMenuButton({ item, onEditQueued, onDeleteQueued }: QueueMenuButton
         type="button"
         className={`composer-queue-menu${menu.isOpen ? " is-open" : ""}`}
         onClick={handleToggleMenu}
-        aria-label="Queue item menu"
+        aria-label={t((messages) => messages.composer.queueItemMenu)}
         aria-haspopup="menu"
         aria-expanded={menu.isOpen}
       >
@@ -97,8 +113,12 @@ function QueueMenuButton({ item, onEditQueued, onDeleteQueued }: QueueMenuButton
       </button>
       {menu.isOpen && (
         <PopoverSurface className="composer-queue-item-popover" role="menu">
-          <PopoverMenuItem onClick={handleEdit}>Edit</PopoverMenuItem>
-          <PopoverMenuItem onClick={handleDelete}>Delete</PopoverMenuItem>
+          <PopoverMenuItem onClick={handleEdit}>
+            {t((messages) => messages.composer.edit)}
+          </PopoverMenuItem>
+          <PopoverMenuItem onClick={handleDelete}>
+            {t((messages) => messages.composer.delete)}
+          </PopoverMenuItem>
         </PopoverSurface>
       )}
     </div>

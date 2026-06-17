@@ -3,6 +3,7 @@ import type {
   RequestUserInputRequest,
   RequestUserInputResponse,
 } from "../../../types";
+import { useTranslation } from "@/i18n";
 
 type RequestUserInputMessageProps = {
   requests: RequestUserInputRequest[];
@@ -23,6 +24,7 @@ export function RequestUserInputMessage({
   activeWorkspaceId,
   onSubmit,
 }: RequestUserInputMessageProps) {
+  const { t } = useTranslation();
   const activeRequests = useMemo(
     () =>
       requests.filter((request) => {
@@ -116,13 +118,17 @@ export function RequestUserInputMessage({
       <div
         className="bubble request-user-input-card"
         role="group"
-        aria-label="User input requested"
+        aria-label={t((messages) => messages.messages.userInputRequest.ariaLabel)}
       >
         <div className="request-user-input-header">
-          <div className="request-user-input-title">Input requested</div>
+          <div className="request-user-input-title">
+            {t((messages) => messages.messages.userInputRequest.title)}
+          </div>
           {totalRequests > 1 ? (
             <div className="request-user-input-queue">
-              {`Request 1 of ${totalRequests}`}
+              {t((messages) => messages.messages.userInputRequest.requestCount, {
+                count: totalRequests,
+              })}
             </div>
           ) : null}
         </div>
@@ -133,10 +139,13 @@ export function RequestUserInputMessage({
               const selectedIndex = selections[questionId];
               const options = question.options ?? [];
               const notePlaceholder = question.isOther
-                ? "Type your answer (optional)"
+                ? t((messages) => messages.messages.userInputRequest.typeAnswerOptional)
                 : options.length
-                ? "Add notes (optional)"
-                : "Type your answer (optional)";
+                  ? t((messages) => messages.messages.userInputRequest.addNotesOptional)
+                  : t(
+                      (messages) =>
+                        messages.messages.userInputRequest.typeAnswerOptional,
+                    );
               return (
                 <section key={questionId} className="request-user-input-question">
                   {question.header ? (
@@ -184,13 +193,13 @@ export function RequestUserInputMessage({
             })
           ) : (
             <div className="request-user-input-empty">
-              No questions provided.
+              {t((messages) => messages.messages.userInputRequest.noQuestions)}
             </div>
           )}
         </div>
         <div className="request-user-input-actions">
           <button className="primary" onClick={handleSubmit}>
-            Submit
+            {t((messages) => messages.messages.userInputRequest.submit)}
           </button>
         </div>
       </div>

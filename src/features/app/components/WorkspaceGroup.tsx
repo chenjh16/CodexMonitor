@@ -1,3 +1,5 @@
+import { useTranslation } from "@/i18n";
+
 type WorkspaceGroupProps = {
   toggleId: string | null;
   name: string;
@@ -15,7 +17,11 @@ export function WorkspaceGroup({
   onToggleCollapse,
   children,
 }: WorkspaceGroupProps) {
+  const { t } = useTranslation();
   const isToggleable = Boolean(toggleId);
+  const toggleAction = isCollapsed
+    ? t((messages) => messages.sidebar.workspace.expandGroup)
+    : t((messages) => messages.sidebar.workspace.collapseGroup);
   return (
     <div className="workspace-group">
       {showHeader && (
@@ -39,7 +45,13 @@ export function WorkspaceGroup({
               : undefined
           }
           role={isToggleable ? "button" : undefined}
-          aria-label={isToggleable ? `${isCollapsed ? "Expand" : "Collapse"} group` : undefined}
+          aria-label={
+            isToggleable
+              ? t((messages) => messages.sidebar.workspace.groupAria, {
+                  action: toggleAction,
+                })
+              : undefined
+          }
           aria-expanded={isToggleable ? !isCollapsed : undefined}
           tabIndex={isToggleable ? 0 : undefined}
         >
@@ -54,7 +66,7 @@ export function WorkspaceGroup({
                 }
                 onToggleCollapse(toggleId);
               }}
-              aria-label={isCollapsed ? "Expand group" : "Collapse group"}
+              aria-label={toggleAction}
               aria-expanded={!isCollapsed}
               type="button"
             >

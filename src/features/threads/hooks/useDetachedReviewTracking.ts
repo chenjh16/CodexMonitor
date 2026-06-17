@@ -5,6 +5,7 @@ import {
   saveDetachedReviewLinks,
 } from "@threads/utils/threadStorage";
 import type { ThreadAction, ThreadState } from "./useThreadsReducer";
+import { useTranslation } from "@/i18n";
 
 type UseDetachedReviewTrackingArgs = {
   activeThreadId: string | null;
@@ -29,6 +30,7 @@ export function useDetachedReviewTracking({
   threadParentById,
   updateThreadParent,
 }: UseDetachedReviewTrackingArgs) {
+  const { t } = useTranslation();
   const detachedReviewStartedNoticeRef = useRef<Set<string>>(new Set());
   const detachedReviewCompletedNoticeRef = useRef<Set<string>>(new Set());
   const detachedReviewParentByChildRef = useRef<Record<string, string>>({});
@@ -69,7 +71,9 @@ export function useDetachedReviewTracking({
         dispatch({
           type: "addAssistantMessage",
           threadId: parentId,
-          text: `Detached review started. [Open review thread](/thread/${childId})`,
+          text: t((messages) => messages.messages.commands.detachedReviewStarted, {
+            threadId: childId,
+          }),
         });
       }
 
@@ -78,7 +82,7 @@ export function useDetachedReviewTracking({
       }
       safeMessageActivity();
     },
-    [activeThreadId, dispatch, recordThreadActivity, safeMessageActivity],
+    [activeThreadId, dispatch, recordThreadActivity, safeMessageActivity, t],
   );
 
   useEffect(() => {
@@ -127,7 +131,9 @@ export function useDetachedReviewTracking({
         dispatch({
           type: "addAssistantMessage",
           threadId: parentId,
-          text: `Detached review completed. [Open review thread](/thread/${threadId})`,
+          text: t((messages) => messages.messages.commands.detachedReviewCompleted, {
+            threadId,
+          }),
         });
       }
       if (parentId !== activeThreadId) {
@@ -135,7 +141,7 @@ export function useDetachedReviewTracking({
       }
       safeMessageActivity();
     },
-    [activeThreadId, dispatch, recordThreadActivity, safeMessageActivity],
+    [activeThreadId, dispatch, recordThreadActivity, safeMessageActivity, t],
   );
 
   return {

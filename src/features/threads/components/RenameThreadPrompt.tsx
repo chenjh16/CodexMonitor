@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ModalShell } from "../../design-system/components/modal/ModalShell";
+import { useTranslation } from "@/i18n";
 
 type RenameThreadPromptProps = {
   currentName: string;
@@ -16,6 +17,7 @@ export function RenameThreadPrompt({
   onCancel,
   onConfirm,
 }: RenameThreadPromptProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -27,12 +29,18 @@ export function RenameThreadPrompt({
     <ModalShell
       className="worktree-modal"
       onBackdropClick={onCancel}
-      ariaLabel="Rename thread"
+      ariaLabel={t((messages) => messages.threads.rename.ariaLabel)}
     >
-      <div className="ds-modal-title worktree-modal-title">Rename thread</div>
-      <div className="ds-modal-subtitle worktree-modal-subtitle">Current name: "{currentName}"</div>
+      <div className="ds-modal-title worktree-modal-title">
+        {t((messages) => messages.threads.rename.title)}
+      </div>
+      <div className="ds-modal-subtitle worktree-modal-subtitle">
+        {t((messages) => messages.threads.rename.currentName, {
+          name: currentName,
+        })}
+      </div>
       <label className="ds-modal-label worktree-modal-label" htmlFor="thread-rename">
-        New name
+        {t((messages) => messages.threads.rename.newName)}
       </label>
       <input
         id="thread-rename"
@@ -57,7 +65,7 @@ export function RenameThreadPrompt({
           onClick={onCancel}
           type="button"
         >
-          Cancel
+          {t((messages) => messages.common.cancel)}
         </button>
         <button
           className="primary ds-modal-button worktree-modal-button"
@@ -65,7 +73,7 @@ export function RenameThreadPrompt({
           type="button"
           disabled={name.trim().length === 0}
         >
-          Rename
+          {t((messages) => messages.threads.rename.rename)}
         </button>
       </div>
     </ModalShell>

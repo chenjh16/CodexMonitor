@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { useTranslation } from "@/i18n";
 
 const GITHUB_URL = "https://github.com/Dimillian/CodexMonitor";
 const TWITTER_URL = "https://x.com/dimillian";
 
 export function AboutView() {
+  const { t } = useTranslation();
   const [version, setVersion] = useState<string | null>(null);
 
   const handleOpenGitHub = () => {
@@ -44,15 +46,17 @@ export function AboutView() {
           <img
             className="about-icon"
             src="/app-icon.png"
-            alt="Codex Monitor icon"
+            alt={t((messages) => messages.about.iconAlt)}
           />
           <div className="about-title">Codex Monitor</div>
         </div>
         <div className="about-version">
-          {version ? `Version ${version}` : "Version —"}
+          {version
+            ? t((messages) => messages.about.version, { version })
+            : t((messages) => messages.about.versionUnknown)}
         </div>
         <div className="about-tagline">
-          Monitor the situation of your Codex agents
+          {t((messages) => messages.about.tagline)}
         </div>
         <div className="about-divider" />
         <div className="about-links">
@@ -72,7 +76,7 @@ export function AboutView() {
             Twitter
           </button>
         </div>
-        <div className="about-footer">Made with ♥ by Codex & Dimillian</div>
+        <div className="about-footer">{t((messages) => messages.about.footer)}</div>
       </div>
     </div>
   );

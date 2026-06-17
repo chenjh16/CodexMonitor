@@ -80,6 +80,7 @@ import {
 import { useAppShellOrchestration } from "@app/orchestration/useLayoutOrchestration";
 import { normalizeCodexArgsInput } from "@/utils/codexArgsInput";
 import { subscribeTrayOpenThread } from "@services/events";
+import { I18nProvider } from "@/i18n";
 
 const SettingsView = lazy(() =>
   import("@settings/components/SettingsView").then((module) => ({
@@ -144,6 +145,12 @@ export default function MainApp() {
     addWorkspaceFromPath,
     addWorkspaceFromGitUrl,
     addWorkspacesFromPaths,
+    addWorkspacePrompt,
+    updateAddWorkspacePrompt,
+    chooseAddWorkspaceLocalPaths,
+    chooseAddWorkspaceRemoteLocalProject,
+    cancelAddWorkspacePrompt,
+    submitAddWorkspacePrompt,
     mobileRemoteWorkspacePathPrompt,
     updateMobileRemoteWorkspacePathInput,
     appendMobileRemoteWorkspacePathFromRecent,
@@ -514,6 +521,7 @@ export default function MainApp() {
     customPrompts: prompts,
     onMessageActivity: handleThreadMessageActivity,
     threadSortKey: threadListSortKey,
+    languagePreference: appSettings.languagePreference,
     onThreadCodexMetadataDetected: handleThreadCodexMetadataDetected,
   });
   const { connectionState: remoteThreadConnectionState, reconnectLive } =
@@ -705,6 +713,7 @@ export default function MainApp() {
     systemNotificationsEnabled: appSettings.systemNotificationsEnabled,
     subagentSystemNotificationsEnabled:
       appSettings.subagentSystemNotificationsEnabled,
+    languagePreference: appSettings.languagePreference,
     isSubagentThread,
     approvals,
     userInputRequests,
@@ -979,6 +988,12 @@ export default function MainApp() {
           payload: message,
         });
       },
+      addWorkspacePrompt,
+      updateAddWorkspacePrompt,
+      chooseAddWorkspaceLocalPaths,
+      chooseAddWorkspaceRemoteLocalProject,
+      cancelAddWorkspacePrompt,
+      submitAddWorkspacePrompt,
       mobileRemoteWorkspacePathPrompt,
       updateMobileRemoteWorkspacePathInput,
       appendMobileRemoteWorkspacePathFromRecent,
@@ -1877,5 +1892,9 @@ export default function MainApp() {
     },
   });
 
-  return <MainAppShell {...mainAppShellProps} />;
+  return (
+    <I18nProvider preference={appSettings.languagePreference}>
+      <MainAppShell {...mainAppShellProps} />
+    </I18nProvider>
+  );
 }

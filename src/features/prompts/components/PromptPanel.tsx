@@ -20,6 +20,7 @@ import MoreHorizontal from "lucide-react/dist/esm/icons/more-horizontal";
 import Plus from "lucide-react/dist/esm/icons/plus";
 import ScrollText from "lucide-react/dist/esm/icons/scroll-text";
 import Search from "lucide-react/dist/esm/icons/search";
+import { useTranslation } from "@/i18n";
 
 type PromptPanelProps = {
   prompts: CustomPromptOption[];
@@ -85,6 +86,7 @@ export function PromptPanel({
   onRevealGeneralPrompts,
   canRevealGeneralPrompts,
 }: PromptPanelProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [argsByPrompt, setArgsByPrompt] = useState<Record<string, string>>({});
   const [editor, setEditor] = useState<PromptEditorState | null>(null);
@@ -214,11 +216,11 @@ export function PromptPanel({
     }
     const name = editor.name.trim();
     if (!name) {
-      setEditorError("Name is required.");
+      setEditorError(t((messages) => messages.promptsPanel.nameRequired));
       return;
     }
     if (/\s/.test(name)) {
-      setEditorError("Name cannot include whitespace.");
+      setEditorError(t((messages) => messages.promptsPanel.nameNoWhitespace));
       return;
     }
     setEditorError(null);
@@ -298,15 +300,18 @@ export function PromptPanel({
     const menu = await Menu.new({
       items: [
         await MenuItem.new({
-          text: "Edit",
+          text: t((messages) => messages.promptsPanel.edit),
           action: () => startEdit(prompt),
         }),
         await MenuItem.new({
-          text: `Move to ${nextScope === "workspace" ? "workspace" : "general"}`,
+          text:
+            nextScope === "workspace"
+              ? t((messages) => messages.promptsPanel.moveToWorkspace)
+              : t((messages) => messages.promptsPanel.moveToGeneral),
           action: () => void handleMove(prompt, nextScope),
         }),
         await MenuItem.new({
-          text: "Delete",
+          text: t((messages) => messages.promptsPanel.delete),
           action: () => handleDeleteRequest(prompt),
         }),
       ],
@@ -337,10 +342,12 @@ export function PromptPanel({
             <input
               className="prompt-args-input"
               type="text"
-              placeholder={hint ?? "Arguments"}
+              placeholder={hint ?? t((messages) => messages.promptsPanel.arguments)}
               value={argsValue}
               onChange={(event) => handleArgsChange(key, event.target.value)}
-              aria-label={`Arguments for ${prompt.name}`}
+              aria-label={t((messages) => messages.promptsPanel.argumentsFor, {
+                name: prompt.name,
+              })}
             />
           ) : null}
           <button
@@ -353,9 +360,9 @@ export function PromptPanel({
               }
               void onSendPrompt(text);
             }}
-            title="Send to current agent"
+            title={t((messages) => messages.promptsPanel.sendToCurrentAgent)}
           >
-            Send
+            {t((messages) => messages.promptsPanel.send)}
           </button>
           <button
             type="button"
@@ -367,36 +374,36 @@ export function PromptPanel({
               }
               void onSendPromptToNewAgent(text);
             }}
-            title="Send to a new agent"
+            title={t((messages) => messages.promptsPanel.sendToNewAgent)}
           >
-            New agent
+            {t((messages) => messages.promptsPanel.newAgent)}
           </button>
           <button
             type="button"
             className="ghost icon-button prompt-action-menu"
             onClick={(event) => void showPromptMenu(event, prompt)}
-            aria-label="Prompt actions"
-            title="Prompt actions"
+            aria-label={t((messages) => messages.promptsPanel.actions)}
+            title={t((messages) => messages.promptsPanel.actions)}
           >
             <MoreHorizontal aria-hidden />
           </button>
         </div>
         {pendingDeletePath === prompt.path && (
           <div className="prompt-delete-confirm">
-            <span>Delete this prompt?</span>
+            <span>{t((messages) => messages.promptsPanel.deleteConfirm)}</span>
             <button
               type="button"
               className="ghost prompt-action"
               onClick={() => void handleDeleteConfirm(prompt)}
             >
-              Delete
+              {t((messages) => messages.promptsPanel.delete)}
             </button>
             <button
               type="button"
               className="ghost prompt-action"
               onClick={() => setPendingDeletePath(null)}
             >
-              Cancel
+              {t((messages) => messages.common.cancel)}
             </button>
           </div>
         )}
@@ -412,17 +419,24 @@ export function PromptPanel({
       headerClassName="git-panel-header"
       headerRight={
         <PanelMeta className="prompt-panel-meta">
-          {hasPrompts ? `${totalCount} prompt${totalCount === 1 ? "" : "s"}` : "No prompts"}
+          {hasPrompts
+            ? t(
+                totalCount === 1
+                  ? (messages) => messages.promptsPanel.promptCountOne
+                  : (messages) => messages.promptsPanel.promptCountOther,
+                { count: totalCount },
+              )
+            : t((messages) => messages.promptsPanel.noPrompts)}
         </PanelMeta>
       }
       search={
         <PanelSearchField
           className="file-tree-search"
           inputClassName="file-tree-search-input"
-          placeholder="Filter prompts"
+          placeholder={t((messages) => messages.promptsPanel.filterPrompts)}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Filter prompts"
+          aria-label={t((messages) => messages.promptsPanel.filterPrompts)}
           icon={<Search aria-hidden />}
         />
       }
@@ -432,17 +446,17 @@ export function PromptPanel({
           <div className="prompt-editor">
             <div className="prompt-editor-row">
               <label className="prompt-editor-label">
-                Name
+                {t((messages) => messages.promptsPanel.name)}
                 <input
                   className="prompt-args-input"
                   type="text"
                   value={editor.name}
                   onChange={(event) => updateEditor({ name: event.target.value })}
-                  placeholder="Prompt name"
+                  placeholder={t((messages) => messages.promptsPanel.promptName)}
                 />
               </label>
               <label className="prompt-editor-label">
-                Scope
+                {t((messages) => messages.promptsPanel.scope)}
                 <select
                   className="prompt-scope-select"
                   value={editor.scope}
@@ -453,40 +467,48 @@ export function PromptPanel({
                   }
                   disabled={editor.mode === "edit"}
                 >
-                  <option value="workspace">Workspace</option>
-                  <option value="global">General</option>
+                  <option value="workspace">
+                    {t((messages) => messages.promptsPanel.workspace)}
+                  </option>
+                  <option value="global">
+                    {t((messages) => messages.promptsPanel.general)}
+                  </option>
                 </select>
               </label>
             </div>
             <div className="prompt-editor-row">
               <label className="prompt-editor-label">
-                Description
+                {t((messages) => messages.promptsPanel.description)}
                 <input
                   className="prompt-args-input"
                   type="text"
                   value={editor.description}
                   onChange={(event) => updateEditor({ description: event.target.value })}
-                  placeholder="Optional description"
+                  placeholder={t(
+                    (messages) => messages.promptsPanel.optionalDescription,
+                  )}
                 />
               </label>
               <label className="prompt-editor-label">
-                Argument hint
+                {t((messages) => messages.promptsPanel.argumentHint)}
                 <input
                   className="prompt-args-input"
                   type="text"
                   value={editor.argumentHint}
                   onChange={(event) => updateEditor({ argumentHint: event.target.value })}
-                  placeholder="Optional argument hint"
+                  placeholder={t(
+                    (messages) => messages.promptsPanel.optionalArgumentHint,
+                  )}
                 />
               </label>
             </div>
             <label className="prompt-editor-label">
-              Content
+              {t((messages) => messages.promptsPanel.content)}
               <textarea
                 className="prompt-editor-textarea"
                 value={editor.content}
                 onChange={(event) => updateEditor({ content: event.target.value })}
-                placeholder="Prompt content"
+                placeholder={t((messages) => messages.promptsPanel.promptContent)}
                 rows={6}
               />
             </label>
@@ -498,7 +520,7 @@ export function PromptPanel({
                 onClick={() => setEditor(null)}
                 disabled={isSaving}
               >
-                Cancel
+                {t((messages) => messages.common.cancel)}
               </button>
               <button
                 type="button"
@@ -506,20 +528,24 @@ export function PromptPanel({
                 onClick={() => void handleSave()}
                 disabled={isSaving}
               >
-                {editor.mode === "create" ? "Create" : "Save"}
+                {editor.mode === "create"
+                  ? t((messages) => messages.common.create)
+                  : t((messages) => messages.common.save)}
               </button>
             </div>
           </div>
         )}
         <div className="prompt-section">
           <div className="prompt-section-header">
-            <div className="prompt-section-title">Workspace prompts</div>
+            <div className="prompt-section-title">
+              {t((messages) => messages.promptsPanel.workspacePrompts)}
+            </div>
             <button
               type="button"
               className="ghost icon-button prompt-section-add"
               onClick={() => startCreate("workspace")}
-              aria-label="Add workspace prompt"
-              title="Add workspace prompt"
+              aria-label={t((messages) => messages.promptsPanel.addWorkspacePrompt)}
+              title={t((messages) => messages.promptsPanel.addWorkspacePrompt)}
             >
               <Plus aria-hidden />
             </button>
@@ -532,20 +558,22 @@ export function PromptPanel({
             <div className="prompt-empty-card">
               <ScrollText className="prompt-empty-icon" aria-hidden />
               <div className="prompt-empty-text">
-                <div className="prompt-empty-title">No workspace prompts yet</div>
+                <div className="prompt-empty-title">
+                  {t((messages) => messages.promptsPanel.noWorkspacePrompts)}
+                </div>
                 <div className="prompt-empty-subtitle">
-                  Create one here or drop a .md file into the{" "}
+                  {t((messages) => messages.promptsPanel.workspaceEmptyPrefix)}{" "}
                   {workspacePath ? (
                     <button
                       type="button"
                       className="prompt-empty-link"
                       onClick={() => void onRevealWorkspacePrompts()}
                     >
-                      workspace prompts folder
+                      {t((messages) => messages.promptsPanel.workspacePromptsFolder)}
                     </button>
                   ) : (
                     <span className="prompt-empty-link is-disabled">
-                      workspace prompts folder
+                      {t((messages) => messages.promptsPanel.workspacePromptsFolder)}
                     </span>
                   )}
                   .
@@ -556,13 +584,15 @@ export function PromptPanel({
         </div>
         <div className="prompt-section">
           <div className="prompt-section-header">
-            <div className="prompt-section-title">General prompts</div>
+            <div className="prompt-section-title">
+              {t((messages) => messages.promptsPanel.generalPrompts)}
+            </div>
             <button
               type="button"
               className="ghost icon-button prompt-section-add"
               onClick={() => startCreate("global")}
-              aria-label="Add general prompt"
-              title="Add general prompt"
+              aria-label={t((messages) => messages.promptsPanel.addGeneralPrompt)}
+              title={t((messages) => messages.promptsPanel.addGeneralPrompt)}
             >
               <Plus aria-hidden />
             </button>
@@ -575,9 +605,11 @@ export function PromptPanel({
             <div className="prompt-empty-card">
               <ScrollText className="prompt-empty-icon" aria-hidden />
               <div className="prompt-empty-text">
-                <div className="prompt-empty-title">No general prompts yet</div>
+                <div className="prompt-empty-title">
+                  {t((messages) => messages.promptsPanel.noGeneralPrompts)}
+                </div>
                 <div className="prompt-empty-subtitle">
-                  Create one here or drop a .md file into{" "}
+                  {t((messages) => messages.promptsPanel.generalEmptyPrefix)}
                   {canRevealGeneralPrompts ? (
                     <button
                       type="button"

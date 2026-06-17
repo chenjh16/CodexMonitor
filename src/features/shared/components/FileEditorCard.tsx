@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import RefreshCw from "lucide-react/dist/esm/icons/refresh-cw";
 import Save from "lucide-react/dist/esm/icons/save";
+import { useTranslation } from "@/i18n";
 
 type FileEditorCardClassNames = {
   container: string;
@@ -25,6 +26,7 @@ type FileEditorCardProps = {
   refreshDisabled?: boolean;
   saveDisabled?: boolean;
   saveLabel: string;
+  saveAction?: "create" | "save";
   onChange: (value: string) => void;
   onRefresh: () => void;
   onSave: () => void;
@@ -42,11 +44,24 @@ export function FileEditorCard({
   refreshDisabled,
   saveDisabled,
   saveLabel,
+  saveAction = "save",
   onChange,
   onRefresh,
   onSave,
   classNames,
 }: FileEditorCardProps) {
+  const { t } = useTranslation();
+  const refreshLabel = t((messages) => messages.common.refreshTarget, {
+    target: title,
+  });
+  const saveAriaLabel = t(
+    (messages) =>
+      saveAction === "create"
+        ? messages.common.createTarget
+        : messages.common.saveTarget,
+    { target: title },
+  );
+
   return (
     <div className={classNames.container}>
       <div className={classNames.header}>
@@ -58,8 +73,8 @@ export function FileEditorCard({
             className={classNames.iconButton}
             onClick={onRefresh}
             disabled={refreshDisabled}
-            aria-label={`Refresh ${title}`}
-            title="Refresh"
+            aria-label={refreshLabel}
+            title={t((messages) => messages.common.refresh)}
           >
             <RefreshCw aria-hidden />
           </button>
@@ -68,7 +83,7 @@ export function FileEditorCard({
             className={classNames.iconButton}
             onClick={onSave}
             disabled={saveDisabled}
-            aria-label={saveLabel === "Create" ? `Create ${title}` : `Save ${title}`}
+            aria-label={saveAriaLabel}
             title={saveLabel}
           >
             <Save aria-hidden />
@@ -88,4 +103,3 @@ export function FileEditorCard({
     </div>
   );
 }
-

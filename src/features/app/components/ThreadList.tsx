@@ -4,6 +4,7 @@ import type { ThreadSummary } from "../../../types";
 import type { ThreadStatusById } from "../../../utils/threadStatus";
 import { ThreadRow } from "./ThreadRow";
 import { buildThreadRowVisibility } from "./threadRowVisibility";
+import { useTranslation } from "@/i18n";
 
 type ThreadListRow = {
   thread: ThreadSummary;
@@ -62,6 +63,7 @@ export function ThreadList({
   onSelectThread,
   onShowThreadMenu,
 }: ThreadListProps) {
+  const { t } = useTranslation();
   const indentUnit = nested ? 10 : 14;
   const [collapsedThreadKeys, setCollapsedThreadKeys] = useState<Set<string>>(new Set());
 
@@ -150,7 +152,9 @@ export function ThreadList({
             onToggleExpanded(workspaceId);
           }}
         >
-          {isExpanded ? "Show less" : "More..."}
+          {isExpanded
+            ? t((messages) => messages.sidebar.thread.showLess)
+            : t((messages) => messages.sidebar.thread.more)}
         </button>
       )}
       {showLoadOlder && nextCursor && (isExpanded || totalThreadRoots <= 3) && (
@@ -163,10 +167,10 @@ export function ThreadList({
           disabled={isPaging}
         >
           {isPaging
-            ? "Loading..."
+            ? t((messages) => messages.sidebar.thread.loading)
             : totalThreadRoots === 0
-              ? "Search older..."
-              : "Load older..."}
+              ? t((messages) => messages.sidebar.thread.searchOlder)
+              : t((messages) => messages.sidebar.thread.loadOlder)}
         </button>
       )}
     </div>

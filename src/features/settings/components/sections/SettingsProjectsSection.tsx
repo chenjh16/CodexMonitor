@@ -7,6 +7,7 @@ import {
   SettingsSubsection,
 } from "@/features/design-system/components/settings/SettingsPrimitives";
 import type { WorkspaceGroup, WorkspaceInfo } from "@/types";
+import { useTranslation } from "@/i18n";
 
 type GroupedWorkspaces = Array<{
   id: string | null;
@@ -57,21 +58,25 @@ export function SettingsProjectsSection({
   onMoveWorkspace,
   onDeleteWorkspace,
 }: SettingsProjectsSectionProps) {
+  const { t } = useTranslation();
+  const ungroupedDisplayLabel =
+    t((messages) => messages.settings.projects.ungrouped) || ungroupedLabel;
+
   return (
     <SettingsSection
-      title="Projects"
-      subtitle="Group related workspaces and reorder projects within each group."
+      title={t((messages) => messages.settings.projects.title)}
+      subtitle={t((messages) => messages.settings.projects.subtitle)}
     >
       <SettingsSubsection
-        title="Groups"
-        subtitle="Create group labels for related repositories."
+        title={t((messages) => messages.settings.projects.groups)}
+        subtitle={t((messages) => messages.settings.projects.groupsSubtitle)}
       />
       <div className="settings-groups">
         <div className="settings-group-create">
           <input
             className="settings-input settings-input--compact"
             value={newGroupName}
-            placeholder="New group name"
+            placeholder={t((messages) => messages.settings.projects.newGroupName)}
             onChange={(event) => onSetNewGroupName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && canCreateGroup) {
@@ -88,7 +93,7 @@ export function SettingsProjectsSection({
             }}
             disabled={!canCreateGroup}
           >
-            Add group
+            {t((messages) => messages.settings.projects.addGroup)}
           </button>
         </div>
         {groupError && <div className="settings-group-error">{groupError}</div>}
@@ -117,13 +122,16 @@ export function SettingsProjectsSection({
                     }}
                   />
                   <div className="settings-group-copies">
-                    <div className="settings-group-copies-label">Copies folder</div>
+                    <div className="settings-group-copies-label">
+                      {t((messages) => messages.settings.projects.copiesFolder)}
+                    </div>
                     <div className="settings-group-copies-row">
                       <div
                         className={`settings-group-copies-path${group.copiesFolder ? "" : " empty"}`}
                         title={group.copiesFolder ?? ""}
                       >
-                        {group.copiesFolder ?? "Not set"}
+                        {group.copiesFolder ??
+                          t((messages) => messages.settings.projects.notSet)}
                       </div>
                       <button
                         type="button"
@@ -132,7 +140,7 @@ export function SettingsProjectsSection({
                           void onChooseGroupCopiesFolder(group);
                         }}
                       >
-                        Choose…
+                        {t((messages) => messages.common.choose)}
                       </button>
                       <button
                         type="button"
@@ -142,7 +150,7 @@ export function SettingsProjectsSection({
                         }}
                         disabled={!group.copiesFolder}
                       >
-                        Clear
+                        {t((messages) => messages.common.clear)}
                       </button>
                     </div>
                   </div>
@@ -155,7 +163,7 @@ export function SettingsProjectsSection({
                       void onMoveWorkspaceGroup(group.id, "up");
                     }}
                     disabled={index === 0}
-                    aria-label="Move group up"
+                    aria-label={t((messages) => messages.settings.projects.moveGroupUp)}
                   >
                     <ChevronUp aria-hidden />
                   </button>
@@ -166,7 +174,9 @@ export function SettingsProjectsSection({
                       void onMoveWorkspaceGroup(group.id, "down");
                     }}
                     disabled={index === workspaceGroups.length - 1}
-                    aria-label="Move group down"
+                    aria-label={t(
+                      (messages) => messages.settings.projects.moveGroupDown,
+                    )}
                   >
                     <ChevronDown aria-hidden />
                   </button>
@@ -176,7 +186,7 @@ export function SettingsProjectsSection({
                     onClick={() => {
                       void onDeleteGroup(group);
                     }}
-                    aria-label="Delete group"
+                    aria-label={t((messages) => messages.settings.projects.deleteGroup)}
                   >
                     <Trash2 aria-hidden />
                   </button>
@@ -185,12 +195,14 @@ export function SettingsProjectsSection({
             ))}
           </div>
         ) : (
-          <div className="settings-empty">No groups yet.</div>
+          <div className="settings-empty">
+            {t((messages) => messages.settings.projects.noGroups)}
+          </div>
         )}
       </div>
       <SettingsSubsection
-        title="Projects"
-        subtitle="Assign projects to groups and adjust their order."
+        title={t((messages) => messages.settings.projects.title)}
+        subtitle={t((messages) => messages.settings.projects.projectsSubtitle)}
       />
       <div className="settings-projects">
         {groupedWorkspaces.map((group) => (
@@ -217,7 +229,7 @@ export function SettingsProjectsSection({
                         void onAssignWorkspaceGroup(workspace.id, nextGroupId);
                       }}
                     >
-                      <option value="">{ungroupedLabel}</option>
+                      <option value="">{ungroupedDisplayLabel}</option>
                       {workspaceGroups.map((entry) => (
                         <option key={entry.id} value={entry.id}>
                           {entry.name}
@@ -229,7 +241,9 @@ export function SettingsProjectsSection({
                       className="ghost icon-button"
                       onClick={() => onMoveWorkspace(workspace.id, "up")}
                       disabled={index === 0}
-                      aria-label="Move project up"
+                      aria-label={t(
+                        (messages) => messages.settings.projects.moveProjectUp,
+                      )}
                     >
                       <ChevronUp aria-hidden />
                     </button>
@@ -238,7 +252,9 @@ export function SettingsProjectsSection({
                       className="ghost icon-button"
                       onClick={() => onMoveWorkspace(workspace.id, "down")}
                       disabled={index === group.workspaces.length - 1}
-                      aria-label="Move project down"
+                      aria-label={t(
+                        (messages) => messages.settings.projects.moveProjectDown,
+                      )}
                     >
                       <ChevronDown aria-hidden />
                     </button>
@@ -246,7 +262,9 @@ export function SettingsProjectsSection({
                       type="button"
                       className="ghost icon-button"
                       onClick={() => onDeleteWorkspace(workspace.id)}
-                      aria-label="Delete project"
+                      aria-label={t(
+                        (messages) => messages.settings.projects.deleteProject,
+                      )}
                     >
                       <Trash2 aria-hidden />
                     </button>
@@ -256,7 +274,11 @@ export function SettingsProjectsSection({
             })}
           </div>
         ))}
-        {projects.length === 0 && <div className="settings-empty">No projects yet.</div>}
+        {projects.length === 0 && (
+          <div className="settings-empty">
+            {t((messages) => messages.settings.projects.noProjects)}
+          </div>
+        )}
       </div>
     </SettingsSection>
   );

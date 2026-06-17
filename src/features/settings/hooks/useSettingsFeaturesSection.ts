@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { AppSettings, CodexFeature, CodexFeatureStage } from "@/types";
+import { useTranslation } from "@/i18n";
 import {
   getCodexConfigPath,
   getExperimentalFeatureList,
@@ -142,6 +143,7 @@ export const useSettingsFeaturesSection = ({
   featureWorkspaceId,
   onUpdateAppSettings,
 }: UseSettingsFeaturesSectionArgs): SettingsFeaturesSectionProps => {
+  const { t } = useTranslation();
   const [openConfigError, setOpenConfigError] = useState<string | null>(null);
   const [featureError, setFeatureError] = useState<string | null>(null);
   const [featuresLoading, setFeaturesLoading] = useState(false);
@@ -155,10 +157,12 @@ export const useSettingsFeaturesSection = ({
       await revealItemInDir(configPath);
     } catch (error) {
       setOpenConfigError(
-        error instanceof Error ? error.message : "Unable to open config.",
+        error instanceof Error
+          ? error.message
+          : t((messages) => messages.settings.featuresSection.unableToOpenConfig),
       );
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -210,7 +214,7 @@ export const useSettingsFeaturesSection = ({
         setFeatureError(
           error instanceof Error
             ? error.message
-            : "Unable to load Codex feature flags.",
+            : t((messages) => messages.settings.featuresSection.unableToLoadFlags),
         );
       } finally {
         if (active) {
@@ -222,7 +226,7 @@ export const useSettingsFeaturesSection = ({
     return () => {
       active = false;
     };
-  }, [featureWorkspaceId]);
+  }, [featureWorkspaceId, t]);
 
   const stableFeatures = useMemo(
     () =>
@@ -270,7 +274,9 @@ export const useSettingsFeaturesSection = ({
           setFeatureError(
             error instanceof Error
               ? error.message
-              : `Unable to update feature "${feature.name}".`,
+              : t((messages) => messages.settings.featuresSection.unableToUpdateFeature, {
+                  name: feature.name,
+                }),
           );
         } finally {
           setFeatureUpdatingKey((current) =>
@@ -279,7 +285,7 @@ export const useSettingsFeaturesSection = ({
         }
       })();
     },
-    [appSettings, onUpdateAppSettings],
+    [appSettings, onUpdateAppSettings, t],
   );
 
   return {

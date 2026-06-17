@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 
 import type { WorkspaceInfo } from "../../../types";
+import { useTranslation } from "@/i18n";
 
 type WorkspaceCardProps = {
   workspace: WorkspaceInfo;
@@ -38,6 +39,7 @@ export function WorkspaceCard({
   onToggleAddMenu,
   children,
 }: WorkspaceCardProps) {
+  const { t } = useTranslation();
   const contentCollapsedClass = isCollapsed ? " collapsed" : "";
 
   return (
@@ -66,7 +68,11 @@ export function WorkspaceCard({
                   onToggleWorkspaceCollapse(workspace.id, !isCollapsed);
                 }}
                 data-tauri-drag-region="false"
-                aria-label={isCollapsed ? "Show agents" : "Hide agents"}
+                aria-label={
+                  isCollapsed
+                    ? t((messages) => messages.sidebar.workspace.showAgents)
+                    : t((messages) => messages.sidebar.workspace.hideAgents)
+                }
                 aria-expanded={!isCollapsed}
               >
                 <span className="workspace-toggle-icon">›</span>
@@ -98,7 +104,7 @@ export function WorkspaceCard({
               );
             }}
             data-tauri-drag-region="false"
-            aria-label="Add agent options"
+            aria-label={t((messages) => messages.sidebar.workspace.addAgentOptions)}
             aria-expanded={addMenuOpen}
           >
             +
@@ -106,13 +112,13 @@ export function WorkspaceCard({
           {!workspace.connected && (
             <span
               className="connect"
-              title="Connect workspace context to the shared Codex server"
+              title={t((messages) => messages.sidebar.workspace.connectTitle)}
               onClick={(event) => {
                 event.stopPropagation();
                 onConnectWorkspace(workspace);
               }}
             >
-              connect
+              {t((messages) => messages.sidebar.workspace.connect)}
             </span>
           )}
         </div>

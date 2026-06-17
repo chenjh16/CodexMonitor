@@ -13,6 +13,7 @@ import {
   toFileLink,
 } from "../utils/messageFileLinks";
 import type { ParsedFileLocation } from "../../../utils/fileLinks";
+import { useTranslation } from "@/i18n";
 
 type MarkdownProps = {
   value: string;
@@ -350,6 +351,7 @@ function FileReferenceLink({
 }
 
 function CodeBlock({ className, value, copyUseModifier }: CodeBlockProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
   const languageTag = extractLanguageTag(className);
@@ -389,10 +391,16 @@ function CodeBlock({ className, value, copyUseModifier }: CodeBlockProps) {
           type="button"
           className={`ghost markdown-codeblock-copy${copied ? " is-copied" : ""}`}
           onClick={handleCopy}
-          aria-label="Copy code block"
-          title={copied ? "Copied" : "Copy"}
+          aria-label={t((messages) => messages.messages.markdown.copyCodeBlock)}
+          title={
+            copied
+              ? t((messages) => messages.messages.markdown.copied)
+              : t((messages) => messages.messages.markdown.copy)
+          }
         >
-          {copied ? "Copied" : "Copy"}
+          {copied
+            ? t((messages) => messages.messages.markdown.copied)
+            : t((messages) => messages.messages.markdown.copy)}
         </button>
       </div>
       <pre>

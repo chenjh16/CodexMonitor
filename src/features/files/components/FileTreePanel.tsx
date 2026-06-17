@@ -26,6 +26,7 @@ import { languageFromPath } from "../../../utils/syntax";
 import { joinWorkspacePath, revealInFileManagerLabel } from "../../../utils/platformPaths";
 import { getFileTypeIconUrl } from "../../../utils/fileTypeIcons";
 import { FilePreviewPopover } from "./FilePreviewPopover";
+import { useTranslation } from "@/i18n";
 
 type FileTreeNode = {
   name: string;
@@ -175,6 +176,7 @@ export function FileTreePanel({
   selectedOpenAppId,
   onSelectOpenAppId,
 }: FileTreePanelProps) {
+  const { t } = useTranslation();
   const [filterMode, setFilterMode] = useState<"all" | "modified">("all");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
@@ -514,9 +516,12 @@ export function FileTreePanel({
   const selectionHints = useMemo(
     () =>
       previewKind === "text"
-        ? ["Shift + click or drag + click", "for multi-line selection"]
+        ? [
+            t((messages) => messages.filesPanel.selectionHintAction),
+            t((messages) => messages.filesPanel.selectionHintPurpose),
+          ]
         : [],
-    [previewKind],
+    [previewKind, t],
   );
 
   const handleAddSelection = useCallback(() => {
@@ -556,7 +561,7 @@ export function FileTreePanel({
       const menu = await Menu.new({
         items: [
           await MenuItem.new({
-            text: "Add to chat",
+            text: t((messages) => messages.filesPanel.addToChat),
             enabled: canInsertText,
             action: async () => {
               if (!canInsertText) {
@@ -577,7 +582,7 @@ export function FileTreePanel({
       const position = new LogicalPosition(event.clientX, event.clientY);
       await menu.popup(position, window);
     },
-    [canInsertText, onInsertText, resolvePath],
+    [canInsertText, onInsertText, resolvePath, t],
   );
 
   const renderRow = (entry: FileTreeRowEntry) => {
@@ -636,8 +641,10 @@ export function FileTreePanel({
               onInsertText?.(node.path);
             }}
             disabled={!canInsertText}
-            aria-label={`Mention ${node.name}`}
-            title="Mention in chat"
+            aria-label={t((messages) => messages.filesPanel.mentionFile, {
+              name: node.name,
+            })}
+            title={t((messages) => messages.filesPanel.mentionInChat)}
           >
             <Plus size={10} aria-hidden />
           </button>
@@ -657,23 +664,43 @@ export function FileTreePanel({
           <div className="file-tree-count">
             {visibleEntries.length
               ? normalizedQuery
-                ? `${visibleEntries.length} match${visibleEntries.length === 1 ? "" : "es"}`
+                ? t(
+                    visibleEntries.length === 1
+                      ? (messages) => messages.filesPanel.matchOne
+                      : (messages) => messages.filesPanel.matchOther,
+                    { count: visibleEntries.length },
+                  )
                 : filterMode === "modified"
-                  ? `${visibleEntries.length} modified`
-                  : `${visibleEntries.length} file${visibleEntries.length === 1 ? "" : "s"}`
+                  ? t((messages) => messages.filesPanel.modifiedCount, {
+                      count: visibleEntries.length,
+                    })
+                  : t(
+                      visibleEntries.length === 1
+                        ? (messages) => messages.filesPanel.fileOne
+                        : (messages) => messages.filesPanel.fileOther,
+                      { count: visibleEntries.length },
+                    )
               : showLoading
-                ? "Loading files"
+                ? t((messages) => messages.filesPanel.loadingFiles)
                 : filterMode === "modified"
-                  ? "No modified"
-                  : "No files"}
+                  ? t((messages) => messages.filesPanel.noModified)
+                  : t((messages) => messages.filesPanel.noFiles)}
           </div>
           {hasFolders ? (
             <button
               type="button"
               className="ghost icon-button file-tree-toggle"
               onClick={toggleAllFolders}
-              aria-label={allVisibleExpanded ? "Collapse all folders" : "Expand all folders"}
-              title={allVisibleExpanded ? "Collapse all folders" : "Expand all folders"}
+              aria-label={
+                allVisibleExpanded
+                  ? t((messages) => messages.filesPanel.collapseAllFolders)
+                  : t((messages) => messages.filesPanel.expandAllFolders)
+              }
+              title={
+                allVisibleExpanded
+                  ? t((messages) => messages.filesPanel.collapseAllFolders)
+                  : t((messages) => messages.filesPanel.expandAllFolders)
+              }
             >
               <ChevronsUpDown aria-hidden />
             </button>
@@ -684,10 +711,10 @@ export function FileTreePanel({
         <PanelSearchField
           className="file-tree-search"
           inputClassName="file-tree-search-input"
-          placeholder="Filter files and folders"
+          placeholder={t((messages) => messages.filesPanel.filterFiles)}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          aria-label="Filter files and folders"
+          aria-label={t((messages) => messages.filesPanel.filterFiles)}
           icon={<Search aria-hidden />}
           trailing={
             <button
@@ -698,9 +725,15 @@ export function FileTreePanel({
               }}
               aria-pressed={filterMode === "modified"}
               aria-label={
-                filterMode === "modified" ? "Show all files" : "Show modified files only"
+                filterMode === "modified"
+                  ? t((messages) => messages.filesPanel.showAllFiles)
+                  : t((messages) => messages.filesPanel.showModifiedOnly)
               }
-              title={filterMode === "modified" ? "Show all files" : "Show modified files only"}
+              title={
+                filterMode === "modified"
+                  ? t((messages) => messages.filesPanel.showAllFiles)
+                  : t((messages) => messages.filesPanel.showModifiedOnly)
+              }
             >
               <GitBranch size={14} aria-hidden />
             </button>
@@ -727,11 +760,11 @@ export function FileTreePanel({
           <div className="file-tree-empty">
             {normalizedQuery
               ? filterMode === "modified"
-                ? "No modified files match your filter."
-                : "No matches found."
+                ? t((messages) => messages.filesPanel.noModifiedFilter)
+                : t((messages) => messages.filesPanel.noMatches)
               : filterMode === "modified"
-                ? "No modified files."
-                : "No files available."}
+                ? t((messages) => messages.filesPanel.noModifiedFiles)
+                : t((messages) => messages.filesPanel.noFilesAvailable)}
           </div>
         ) : (
           <div

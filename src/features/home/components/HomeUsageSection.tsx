@@ -15,6 +15,7 @@ import {
 } from "../homeFormatters";
 import type { HomeStatCard, UsageMetric, UsageWorkspaceOption } from "../homeTypes";
 import { buildHomeUsageViewModel } from "../homeUsageViewModel";
+import { useTranslation } from "@/i18n";
 
 type HomeUsageSectionProps = {
   accountInfo: AccountSnapshot | null;
@@ -58,6 +59,7 @@ export function HomeUsageSection({
   usageWorkspaceId,
   usageWorkspaceOptions,
 }: HomeUsageSectionProps) {
+  const { language, t } = useTranslation();
   const [chartWeekOffset, setChartWeekOffset] = useState(0);
   const {
     accountCards,
@@ -69,7 +71,9 @@ export function HomeUsageSection({
   } = buildHomeUsageViewModel({
     accountInfo,
     accountRateLimits,
+    language,
     localUsageSnapshot,
+    t,
     usageMetric,
     usageShowRemaining,
   });
@@ -90,18 +94,30 @@ export function HomeUsageSection({
   );
   const canShowOlderWeek = chartWeekOffset < maxHistoricalWeekOffset;
   const canShowNewerWeek = chartWeekOffset > 0;
-  const chartRangeLabel = formatWeekRange(chartDays);
+  const chartRangeLabel = formatWeekRange(
+    chartDays,
+    {
+      noUsageData: t((messages) => messages.home.usage.noUsageChart),
+      rangeConnector: t((messages) => messages.home.usage.rangeConnector),
+    },
+    language,
+  );
   const chartRangeAriaLabel =
     chartDays.length > 0
-      ? `Usage week ${chartDays[0]?.day} to ${chartDays[chartDays.length - 1]?.day}`
-      : "Usage week";
+      ? t((messages) => messages.home.usage.usageWeekRange, {
+          start: chartDays[0]?.day ?? "",
+          end: chartDays[chartDays.length - 1]?.day ?? "",
+        })
+      : t((messages) => messages.home.usage.usageWeek);
   const showUsageSkeleton = isLoadingLocalUsage && !localUsageSnapshot;
   const showUsageEmpty = !isLoadingLocalUsage && !localUsageSnapshot;
 
   return (
     <div className="home-usage">
       <div className="home-section-header">
-        <div className="home-section-title">Usage snapshot</div>
+        <div className="home-section-title">
+          {t((messages) => messages.home.usage.title)}
+        </div>
         <div className="home-section-meta-row">
           {updatedLabel && <div className="home-section-meta">{updatedLabel}</div>}
           <button
@@ -113,8 +129,8 @@ export function HomeUsageSection({
             }
             onClick={onRefreshLocalUsage}
             disabled={isLoadingLocalUsage}
-            aria-label="Refresh usage"
-            title="Refresh usage"
+            aria-label={t((messages) => messages.home.usage.refresh)}
+            title={t((messages) => messages.home.usage.refresh)}
           >
             <RefreshCw
               className={
@@ -129,7 +145,9 @@ export function HomeUsageSection({
       </div>
       <div className="home-usage-controls">
         <div className="home-usage-control-group">
-          <span className="home-usage-control-label">Workspace</span>
+          <span className="home-usage-control-label">
+            {t((messages) => messages.home.usage.workspace)}
+          </span>
           <div className="home-usage-select-wrap">
             <select
               className="home-usage-select"
@@ -137,7 +155,9 @@ export function HomeUsageSection({
               onChange={(event) => onUsageWorkspaceChange(event.target.value || null)}
               disabled={usageWorkspaceOptions.length === 0}
             >
-              <option value="">All workspaces</option>
+              <option value="">
+                {t((messages) => messages.home.usage.allWorkspaces)}
+              </option>
               {usageWorkspaceOptions.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -147,8 +167,14 @@ export function HomeUsageSection({
           </div>
         </div>
         <div className="home-usage-control-group">
-          <span className="home-usage-control-label">View</span>
-          <div className="home-usage-toggle" role="group" aria-label="Usage view">
+          <span className="home-usage-control-label">
+            {t((messages) => messages.home.usage.view)}
+          </span>
+          <div
+            className="home-usage-toggle"
+            role="group"
+            aria-label={t((messages) => messages.home.usage.usageView)}
+          >
             <button
               type="button"
               className={
@@ -159,7 +185,7 @@ export function HomeUsageSection({
               onClick={() => onUsageMetricChange("tokens")}
               aria-pressed={usageMetric === "tokens"}
             >
-              Tokens
+              {t((messages) => messages.home.usage.tokens)}
             </button>
             <button
               type="button"
@@ -171,7 +197,7 @@ export function HomeUsageSection({
               onClick={() => onUsageMetricChange("time")}
               aria-pressed={usageMetric === "time"}
             >
-              Time
+              {t((messages) => messages.home.usage.time)}
             </button>
           </div>
         </div>
@@ -192,9 +218,11 @@ export function HomeUsageSection({
         </div>
       ) : showUsageEmpty ? (
         <div className="home-usage-empty">
-          <div className="home-usage-empty-title">No usage data yet</div>
+          <div className="home-usage-empty-title">
+            {t((messages) => messages.home.usage.noUsageData)}
+          </div>
           <div className="home-usage-empty-subtitle">
-            Run a Codex session to start tracking local usage.
+            {t((messages) => messages.home.usage.noUsageSubtitle)}
           </div>
           {localUsageError && (
             <div className="home-usage-error">{localUsageError}</div>
@@ -222,8 +250,8 @@ export function HomeUsageSection({
                     type="button"
                     className="home-usage-chart-button"
                     onClick={() => setChartWeekOffset((current) => current + 1)}
-                    aria-label="Show previous week"
-                    title="Show previous week"
+                    aria-label={t((messages) => messages.home.usage.showPreviousWeek)}
+                    title={t((messages) => messages.home.usage.showPreviousWeek)}
                   >
                     <ChevronLeft aria-hidden />
                   </button>
@@ -232,8 +260,8 @@ export function HomeUsageSection({
                   type="button"
                   className="home-usage-chart-button"
                   onClick={() => setChartWeekOffset((current) => Math.max(0, current - 1))}
-                  aria-label="Show next week"
-                  title="Show next week"
+                  aria-label={t((messages) => messages.home.usage.showNextWeek)}
+                  title={t((messages) => messages.home.usage.showNextWeek)}
                   disabled={!canShowNewerWeek}
                 >
                   <ChevronRight aria-hidden />
@@ -247,15 +275,22 @@ export function HomeUsageSection({
                 const height = Math.max(6, Math.round((value / maxUsageValue) * 100));
                 const tooltip =
                   usageMetric === "tokens"
-                    ? `${formatDayLabel(day.day)} · ${formatCount(day.totalTokens)} tokens`
-                    : `${formatDayLabel(day.day)} · ${formatDuration(day.agentTimeMs ?? 0)} agent time`;
+                    ? `${formatDayLabel(day.day, language)} · ${formatCount(
+                        day.totalTokens,
+                        language,
+                      )} ${t((messages) => messages.home.usage.suffixes.tokens)}`
+                    : `${formatDayLabel(day.day, language)} · ${formatDuration(
+                        day.agentTimeMs ?? 0,
+                      )} ${t((messages) => messages.home.usage.suffixes.agentTime)}`;
                 return (
                   <div className="home-usage-bar" key={day.day} data-value={tooltip}>
                     <span
                       className="home-usage-bar-fill"
                       style={{ height: `${height}%` }}
                     />
-                    <span className="home-usage-bar-label">{formatDayLabel(day.day)}</span>
+                    <span className="home-usage-bar-label">
+                      {formatDayLabel(day.day, language)}
+                    </span>
                   </div>
                 );
               })}
@@ -268,9 +303,11 @@ export function HomeUsageSection({
           </div>
           <div className="home-usage-models">
             <div className="home-usage-models-label">
-              Top models
+              {t((messages) => messages.home.usage.topModels)}
               {usageMetric === "time" && (
-                <span className="home-usage-models-hint">Tokens</span>
+                <span className="home-usage-models-hint">
+                  {t((messages) => messages.home.usage.modelsTokensHint)}
+                </span>
               )}
             </div>
             <div className="home-usage-models-list">
@@ -279,7 +316,10 @@ export function HomeUsageSection({
                   <span
                     className="home-usage-model-chip"
                     key={model.model}
-                    title={`${model.model}: ${formatCount(model.tokens)} tokens`}
+                    title={`${model.model}: ${formatCount(
+                      model.tokens,
+                      language,
+                    )} ${t((messages) => messages.home.usage.suffixes.tokens)}`}
                   >
                     {model.model}
                     <span className="home-usage-model-share">
@@ -288,7 +328,9 @@ export function HomeUsageSection({
                   </span>
                 ))
               ) : (
-                <span className="home-usage-model-empty">No models yet</span>
+                <span className="home-usage-model-empty">
+                  {t((messages) => messages.home.usage.noModels)}
+                </span>
               )}
             </div>
             {localUsageError && <div className="home-usage-error">{localUsageError}</div>}
@@ -298,7 +340,9 @@ export function HomeUsageSection({
       {accountCards.length > 0 && (
         <div className="home-account">
           <div className="home-section-header">
-            <div className="home-section-title">Account limits</div>
+            <div className="home-section-title">
+              {t((messages) => messages.home.usage.accountLimits)}
+            </div>
             {accountMeta && (
               <div className="home-section-meta-row">
                 <div className="home-section-meta">{accountMeta}</div>

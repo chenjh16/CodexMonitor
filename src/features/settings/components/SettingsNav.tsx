@@ -12,6 +12,8 @@ import ServerCog from "lucide-react/dist/esm/icons/server-cog";
 import Bot from "lucide-react/dist/esm/icons/bot";
 import Info from "lucide-react/dist/esm/icons/info";
 import { PanelNavItem, PanelNavList } from "@/features/design-system/components/panel/PanelPrimitives";
+import { useTranslation } from "@/i18n";
+import { SETTINGS_SECTION_LABEL_SELECTORS } from "./settingsI18n";
 import type { CodexSection } from "./settingsTypes";
 
 type SettingsNavProps = {
@@ -25,6 +27,7 @@ export function SettingsNav({
   onSelectSection,
   showDisclosure = false,
 }: SettingsNavProps) {
+  const { t } = useTranslation();
   return (
     <aside className="settings-sidebar">
       <PanelNavList className="settings-nav-list">
@@ -35,7 +38,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("projects")}
         >
-          Projects
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.projects)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -44,7 +47,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("environments")}
         >
-          Environments
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.environments)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -53,7 +56,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("display")}
         >
-          Display &amp; Sound
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.display)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -62,7 +65,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("composer")}
         >
-          Composer
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.composer)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -71,7 +74,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("dictation")}
         >
-          Dictation
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.dictation)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -80,7 +83,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("shortcuts")}
         >
-          Shortcuts
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.shortcuts)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -89,7 +92,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("open-apps")}
         >
-          Open in
+          {t(SETTINGS_SECTION_LABEL_SELECTORS["open-apps"])}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -98,7 +101,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("git")}
         >
-          Git
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.git)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -107,7 +110,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("server")}
         >
-          Server
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.server)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -116,7 +119,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("agents")}
         >
-          Agents
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.agents)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -125,7 +128,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("codex")}
         >
-          Codex
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.codex)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -134,7 +137,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("features")}
         >
-          Features
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.features)}
         </PanelNavItem>
         <PanelNavItem
           className="settings-nav"
@@ -143,7 +146,7 @@ export function SettingsNav({
           showDisclosure={showDisclosure}
           onClick={() => onSelectSection("about")}
         >
-          About
+          {t(SETTINGS_SECTION_LABEL_SELECTORS.about)}
         </PanelNavItem>
       </PanelNavList>
     </aside>

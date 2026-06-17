@@ -6,6 +6,7 @@ import type {
   ReviewTarget,
   ServiceTier,
 } from "@/types";
+import { createTranslator, type Translator } from "@/i18n";
 import { clampThreadName } from "@threads/utils/threadNaming";
 import { formatRelativeTime } from "@utils/time";
 
@@ -58,23 +59,91 @@ export type TurnStartPayload = {
   appMentions?: AppMention[];
 };
 
-export function buildReviewThreadTitle(target: ReviewTarget): string | null {
+export type CommandResponseLabels = {
+  statusTitle: string;
+  model: string;
+  default: string;
+  fastMode: string;
+  on: string;
+  off: string;
+  reasoningEffort: string;
+  access: string;
+  current: string;
+  collaboration: string;
+  sessionUsage: string;
+  weeklyUsage: string;
+  resets: (time: string) => string;
+  credits: string;
+  unlimited: string;
+  mcpTools: string;
+  noMcpServers: string;
+  auth: string;
+  tools: string;
+  none: string;
+  resourcesTemplates: (resources: number, templates: number) => string;
+  apps: string;
+  noApps: string;
+  connected: string;
+  canBeInstalled: string;
+};
+
+const DEFAULT_COMMAND_RESPONSE_LABELS: CommandResponseLabels = {
+  statusTitle: "Session status:",
+  model: "Model",
+  default: "default",
+  fastMode: "Fast mode",
+  on: "on",
+  off: "off",
+  reasoningEffort: "Reasoning effort",
+  access: "Access",
+  current: "current",
+  collaboration: "Collaboration",
+  sessionUsage: "Session usage",
+  weeklyUsage: "Weekly usage",
+  resets: (time) => `resets ${time}`,
+  credits: "Credits",
+  unlimited: "unlimited",
+  mcpTools: "MCP tools:",
+  noMcpServers: "No MCP servers configured.",
+  auth: "auth",
+  tools: "tools",
+  none: "none",
+  resourcesTemplates: (resources, templates) =>
+    `resources: ${resources}, templates: ${templates}`,
+  apps: "Apps:",
+  noApps: "No apps available.",
+  connected: "connected",
+  canBeInstalled: "can be installed",
+};
+
+const fallbackTranslator = createTranslator("system").t;
+
+export function buildReviewThreadTitle(
+  target: ReviewTarget,
+  t: Translator = fallbackTranslator,
+): string | null {
   if (target.type === "commit") {
     const shortSha = target.sha.trim().slice(0, 7);
     const title = target.title?.trim() ?? "";
     if (shortSha && title) {
-      return clampThreadName(`Review ${shortSha}: ${title}`);
+      return clampThreadName(
+        t((messages) => messages.git.reviewShaTitle, { sha: shortSha, title }),
+      );
     }
     if (shortSha) {
-      return clampThreadName(`Review ${shortSha}`);
+      return clampThreadName(
+        t((messages) => messages.git.reviewShortSha, { sha: shortSha }),
+      );
     }
-    return clampThreadName("Review Commit");
+    return clampThreadName(t((messages) => messages.git.reviewCommit));
   }
   if (target.type === "baseBranch") {
-    return clampThreadName(`Review ${target.branch}`);
+    return clampThreadName(
+      t((messages) => messages.git.reviewBranch, { branch: target.branch }),
+    );
   }
   if (target.type === "uncommittedChanges") {
-    return "Review Working Tree";
+    return t((messages) => messages.git.reviewWorkingTree);
   }
   return null;
 }
@@ -221,6 +290,7 @@ export function buildStatusLines({
   accessMode,
   collaborationMode,
   rateLimits,
+  labels = DEFAULT_COMMAND_RESPONSE_LABELS,
 }: {
   model?: string | null;
   serviceTier?: ServiceTier | null | undefined;
@@ -228,14 +298,17 @@ export function buildStatusLines({
   accessMode?: AccessMode;
   collaborationMode?: Record<string, unknown> | null;
   rateLimits: RateLimitSnapshot | null;
+  labels?: CommandResponseLabels;
 }): string[] {
   const lines = [
-    "Session status:",
-    `- Model: ${model ?? "default"}`,
-    `- Fast mode: ${serviceTier === "fast" ? "on" : "off"}`,
-    `- Reasoning effort: ${effort ?? "default"}`,
-    `- Access: ${accessMode ?? "current"}`,
-    `- Collaboration: ${getCollaborationModeId(collaborationMode) || "off"}`,
+    labels.statusTitle,
+    `- ${labels.model}: ${model ?? labels.default}`,
+    `- ${labels.fastMode}: ${serviceTier === "fast" ? labels.on : labels.off}`,
+    `- ${labels.reasoningEffort}: ${effort ?? labels.default}`,
+    `- ${labels.access}: ${accessMode ?? labels.current}`,
+    `- ${labels.collaboration}: ${
+      getCollaborationModeId(collaborationMode) || labels.off
+    }`,
   ];
 
   const primaryUsed = rateLimits?.primary?.usedPercent;
@@ -244,16 +317,16 @@ export function buildStatusLines({
   if (typeof primaryUsed === "number") {
     const reset = resetLabel(rateLimits?.primary?.resetsAt);
     lines.push(
-      `- Session usage: ${Math.round(primaryUsed)}%${
-        reset ? ` (resets ${reset})` : ""
+      `- ${labels.sessionUsage}: ${Math.round(primaryUsed)}%${
+        reset ? ` (${labels.resets(reset)})` : ""
       }`,
     );
   }
   if (typeof secondaryUsed === "number") {
     const reset = resetLabel(rateLimits?.secondary?.resetsAt);
     lines.push(
-      `- Weekly usage: ${Math.round(secondaryUsed)}%${
-        reset ? ` (resets ${reset})` : ""
+      `- ${labels.weeklyUsage}: ${Math.round(secondaryUsed)}%${
+        reset ? ` (${labels.resets(reset)})` : ""
       }`,
     );
   }
@@ -261,9 +334,9 @@ export function buildStatusLines({
   const credits = rateLimits?.credits ?? null;
   if (credits?.hasCredits) {
     if (credits.unlimited) {
-      lines.push("- Credits: unlimited");
+      lines.push(`- ${labels.credits}: ${labels.unlimited}`);
     } else if (credits.balance) {
-      lines.push(`- Credits: ${credits.balance}`);
+      lines.push(`- ${labels.credits}: ${credits.balance}`);
     }
   }
 
@@ -272,10 +345,11 @@ export function buildStatusLines({
 
 export function buildMcpStatusLines(
   data: Array<Record<string, unknown>>,
+  labels: CommandResponseLabels = DEFAULT_COMMAND_RESPONSE_LABELS,
 ): string[] {
-  const lines: string[] = ["MCP tools:"];
+  const lines: string[] = [labels.mcpTools];
   if (data.length === 0) {
-    lines.push("- No MCP servers configured.");
+    lines.push(`- ${labels.noMcpServers}`);
     return lines;
   }
 
@@ -291,7 +365,7 @@ export function buildMcpStatusLines(
         : authStatus && typeof authStatus === "object" && "status" in authStatus
           ? String((authStatus as { status?: unknown }).status ?? "")
           : "";
-    lines.push(`- ${name}${authLabel ? ` (auth: ${authLabel})` : ""}`);
+    lines.push(`- ${name}${authLabel ? ` (${labels.auth}: ${authLabel})` : ""}`);
 
     const toolsRecord =
       server.tools && typeof server.tools === "object"
@@ -305,8 +379,8 @@ export function buildMcpStatusLines(
       .sort((a, b) => a.localeCompare(b));
     lines.push(
       toolNames.length > 0
-        ? `  tools: ${toolNames.join(", ")}`
-        : "  tools: none",
+        ? `  ${labels.tools}: ${toolNames.join(", ")}`
+        : `  ${labels.tools}: ${labels.none}`,
     );
 
     const resources = Array.isArray(server.resources) ? server.resources.length : 0;
@@ -316,17 +390,20 @@ export function buildMcpStatusLines(
         ? server.resource_templates.length
         : 0;
     if (resources > 0 || templates > 0) {
-      lines.push(`  resources: ${resources}, templates: ${templates}`);
+      lines.push(`  ${labels.resourcesTemplates(resources, templates)}`);
     }
   }
 
   return lines;
 }
 
-export function buildAppsLines(data: Array<Record<string, unknown>>): string[] {
-  const lines: string[] = ["Apps:"];
+export function buildAppsLines(
+  data: Array<Record<string, unknown>>,
+  labels: CommandResponseLabels = DEFAULT_COMMAND_RESPONSE_LABELS,
+): string[] {
+  const lines: string[] = [labels.apps];
   if (data.length === 0) {
-    lines.push("- No apps available.");
+    lines.push(`- ${labels.noApps}`);
     return lines;
   }
 
@@ -337,7 +414,7 @@ export function buildAppsLines(data: Array<Record<string, unknown>>): string[] {
     const name = String(app.name ?? app.id ?? "unknown");
     const appId = String(app.id ?? "");
     const isAccessible = Boolean(app.isAccessible ?? app.is_accessible ?? false);
-    const status = isAccessible ? "connected" : "can be installed";
+    const status = isAccessible ? labels.connected : labels.canBeInstalled;
     const description =
       typeof app.description === "string" && app.description.trim().length > 0
         ? app.description.trim()

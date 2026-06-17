@@ -20,6 +20,7 @@ import {
   isUsageDayActive,
 } from "./homeFormatters";
 import type { HomeStatCard, UsageMetric } from "./homeTypes";
+import { createTranslator, type Translator } from "@/i18n";
 
 type HomeUsageViewModel = {
   accountCards: HomeStatCard[];
@@ -33,16 +34,49 @@ type HomeUsageViewModel = {
 export function buildHomeUsageViewModel({
   accountInfo,
   accountRateLimits,
+  language,
   localUsageSnapshot,
+  t,
   usageMetric,
   usageShowRemaining,
 }: {
   accountInfo: AccountSnapshot | null;
   accountRateLimits: RateLimitSnapshot | null;
+  language?: string;
   localUsageSnapshot: LocalUsageSnapshot | null;
+  t?: Translator;
   usageMetric: UsageMetric;
   usageShowRemaining: boolean;
 }): HomeUsageViewModel {
+  const tr: Translator = t ?? createTranslator("system").t;
+
+  const label = {
+    today: tr((messages) => messages.home.usage.labels.today),
+    last7Days: tr((messages) => messages.home.usage.labels.last7Days),
+    last30Days: tr((messages) => messages.home.usage.labels.last30Days),
+    cacheHitRate: tr((messages) => messages.home.usage.labels.cacheHitRate),
+    cachedTokens: tr((messages) => messages.home.usage.labels.cachedTokens),
+    avgPerRun: tr((messages) => messages.home.usage.labels.avgPerRun),
+    peakDay: tr((messages) => messages.home.usage.labels.peakDay),
+    runs: tr((messages) => messages.home.usage.labels.runs),
+    avgPerActiveDay: tr((messages) => messages.home.usage.labels.avgPerActiveDay),
+    longestStreak: tr((messages) => messages.home.usage.labels.longestStreak),
+    activeDays: tr((messages) => messages.home.usage.labels.activeDays),
+    sessionLeft: tr((messages) => messages.home.usage.labels.sessionLeft),
+    sessionUsage: tr((messages) => messages.home.usage.labels.sessionUsage),
+    weeklyLeft: tr((messages) => messages.home.usage.labels.weeklyLeft),
+    weeklyUsage: tr((messages) => messages.home.usage.labels.weeklyUsage),
+    credits: tr((messages) => messages.home.usage.labels.credits),
+    plan: tr((messages) => messages.home.usage.labels.plan),
+  };
+  const suffix = {
+    tokens: tr((messages) => messages.home.usage.suffixes.tokens),
+    saved: tr((messages) => messages.home.usage.suffixes.saved),
+    agentTime: tr((messages) => messages.home.usage.suffixes.agentTime),
+    runs: tr((messages) => messages.home.usage.suffixes.runs),
+    credits: tr((messages) => messages.home.usage.suffixes.credits),
+  };
+
   const usageTotals = localUsageSnapshot?.totals ?? null;
   const usageDays = localUsageSnapshot?.days ?? [];
   const latestUsageDay = usageDays[usageDays.length - 1] ?? null;
@@ -108,120 +142,144 @@ export function buildHomeUsageViewModel({
     usageMetric === "tokens"
       ? [
           {
-            label: "Today",
+            label: label.today,
             value: formatCompactNumber(latestUsageDay?.totalTokens ?? 0),
-            suffix: "tokens",
+            suffix: suffix.tokens,
             caption: latestUsageDay
-              ? `${formatDayLabel(latestUsageDay.day)} · ${formatCount(
+              ? `${formatDayLabel(latestUsageDay.day, language)} · ${formatCount(
                   latestUsageDay.inputTokens,
-                )} in / ${formatCount(latestUsageDay.outputTokens)} out`
-              : "Latest available day",
+                  language,
+                )} in / ${formatCount(latestUsageDay.outputTokens, language)} out`
+              : tr((messages) => messages.home.usage.captions.latestAvailableDay),
           },
           {
-            label: "Last 7 days",
+            label: label.last7Days,
             value: formatCompactNumber(usageTotals?.last7DaysTokens ?? last7Tokens),
-            suffix: "tokens",
-            caption: `Avg ${formatCompactNumber(usageTotals?.averageDailyTokens)} / day`,
+            suffix: suffix.tokens,
+            caption: tr((messages) => messages.home.usage.captions.averagePerDay, {
+              value: formatCompactNumber(usageTotals?.averageDailyTokens),
+            }),
           },
           {
-            label: "Last 30 days",
+            label: label.last30Days,
             value: formatCompactNumber(usageTotals?.last30DaysTokens ?? last7Tokens),
-            suffix: "tokens",
-            caption: `Total ${formatCount(usageTotals?.last30DaysTokens ?? last7Tokens)}`,
+            suffix: suffix.tokens,
+            caption: tr((messages) => messages.home.usage.captions.total, {
+              value: formatCount(usageTotals?.last30DaysTokens ?? last7Tokens, language),
+            }),
           },
           {
-            label: "Cache hit rate",
+            label: label.cacheHitRate,
             value: usageTotals
               ? `${usageTotals.cacheHitRatePercent.toFixed(1)}%`
               : "--",
-            caption: "Last 7 days",
+            caption: tr((messages) => messages.home.usage.captions.last7Days),
           },
           {
-            label: "Cached tokens",
+            label: label.cachedTokens,
             value: formatCompactNumber(last7Cached),
-            suffix: "saved",
+            suffix: suffix.saved,
             caption:
               last7Input > 0
-                ? `${((last7Cached / last7Input) * 100).toFixed(1)}% of prompt tokens`
-                : "Last 7 days",
+                ? tr((messages) => messages.home.usage.captions.promptTokenPercent, {
+                    percent: ((last7Cached / last7Input) * 100).toFixed(1),
+                  })
+                : tr((messages) => messages.home.usage.captions.last7Days),
           },
           {
-            label: "Avg / run",
+            label: label.avgPerRun,
             value:
               averageTokensPerRun === null
                 ? "--"
                 : formatCompactNumber(averageTokensPerRun),
-            suffix: "tokens",
+            suffix: suffix.tokens,
             caption:
               last7AgentRuns > 0
-                ? `${formatCount(last7AgentRuns)} runs in last 7 days`
-                : "No runs yet",
+                ? tr((messages) => messages.home.usage.captions.runsInLast7Days, {
+                    count: formatCount(last7AgentRuns, language),
+                  })
+                : tr((messages) => messages.home.usage.captions.noRunsYet),
           },
           {
-            label: "Peak day",
-            value: formatDayLabel(usageTotals?.peakDay),
-            caption: `${formatCompactNumber(usageTotals?.peakDayTokens)} tokens`,
+            label: label.peakDay,
+            value: formatDayLabel(usageTotals?.peakDay, language),
+            caption: `${formatCompactNumber(usageTotals?.peakDayTokens)} ${suffix.tokens}`,
           },
         ]
       : [
           {
-            label: "Last 7 days",
+            label: label.last7Days,
             value: formatDurationCompact(last7AgentMs),
-            suffix: "agent time",
-            caption: `Avg ${formatDurationCompact(averageDailyAgentMs)} / day`,
+            suffix: suffix.agentTime,
+            caption: tr((messages) => messages.home.usage.captions.averagePerDay, {
+              value: formatDurationCompact(averageDailyAgentMs),
+            }),
           },
           {
-            label: "Last 30 days",
+            label: label.last30Days,
             value: formatDurationCompact(last30AgentMs),
-            suffix: "agent time",
-            caption: `Total ${formatDuration(last30AgentMs)}`,
+            suffix: suffix.agentTime,
+            caption: tr((messages) => messages.home.usage.captions.total, {
+              value: formatDuration(last30AgentMs),
+            }),
           },
           {
-            label: "Runs",
-            value: formatCount(last7AgentRuns),
-            suffix: "runs",
-            caption: `Last 30 days: ${formatCount(last30AgentRuns)} runs`,
+            label: label.runs,
+            value: formatCount(last7AgentRuns, language),
+            suffix: suffix.runs,
+            caption: tr((messages) => messages.home.usage.captions.last30Runs, {
+              count: formatCount(last30AgentRuns, language),
+            }),
           },
           {
-            label: "Avg / run",
+            label: label.avgPerRun,
             value: formatDurationCompact(averageRunDurationMs),
             caption:
               last7AgentRuns > 0
-                ? `Across ${formatCount(last7AgentRuns)} runs`
-                : "No runs yet",
+                ? tr((messages) => messages.home.usage.captions.acrossRuns, {
+                    count: formatCount(last7AgentRuns, language),
+                  })
+                : tr((messages) => messages.home.usage.captions.noRunsYet),
           },
           {
-            label: "Avg / active day",
+            label: label.avgPerActiveDay,
             value: formatDurationCompact(averageActiveDayAgentMs),
             caption:
               last7ActiveDays > 0
-                ? `${formatCount(last7ActiveDays)} active days in last 7`
-                : "No active days yet",
+                ? tr((messages) => messages.home.usage.captions.activeDaysInLast7, {
+                    count: formatCount(last7ActiveDays, language),
+                  })
+                : tr((messages) => messages.home.usage.captions.noActiveDaysYet),
           },
           {
-            label: "Peak day",
-            value: formatDayLabel(peakAgentDay?.day ?? null),
-            caption: `${formatDurationCompact(peakAgentDay?.agentTimeMs ?? 0)} agent time`,
+            label: label.peakDay,
+            value: formatDayLabel(peakAgentDay?.day ?? null, language),
+            caption: `${formatDurationCompact(
+              peakAgentDay?.agentTimeMs ?? 0,
+            )} ${suffix.agentTime}`,
           },
         ];
 
   const usageInsights = [
     {
-      label: "Longest streak",
-      value: longestStreak > 0 ? formatDayCount(longestStreak) : "--",
+      label: label.longestStreak,
+      value: longestStreak > 0 ? formatDayCount(longestStreak, tr) : "--",
       caption:
         longestStreak > 0
-          ? "Across current usage range"
-          : "No active streak yet",
+          ? tr((messages) => messages.home.usage.captions.acrossCurrentRange)
+          : tr((messages) => messages.home.usage.captions.noActiveStreakYet),
       compact: true,
     },
     {
-      label: "Active days",
+      label: label.activeDays,
       value: last7Days.length > 0 ? `${last7ActiveDays} / ${last7Days.length}` : "--",
       caption:
         usageDays.length > 0
-          ? `${last30ActiveDays} / ${usageDays.length} in current range`
-          : "No activity yet",
+          ? tr((messages) => messages.home.usage.captions.currentRange, {
+              active: last30ActiveDays,
+              total: usageDays.length,
+            })
+          : tr((messages) => messages.home.usage.captions.noActivityYet),
       compact: true,
     },
   ] satisfies HomeStatCard[];
@@ -233,24 +291,26 @@ export function buildHomeUsageViewModel({
 
   if (usagePercentLabels.sessionPercent !== null) {
     accountCards.push({
-      label: usageShowRemaining ? "Session left" : "Session usage",
+      label: usageShowRemaining ? label.sessionLeft : label.sessionUsage,
       value: `${usagePercentLabels.sessionPercent}%`,
       caption: buildWindowCaption(
         usagePercentLabels.sessionResetLabel,
         accountRateLimits?.primary?.windowDurationMins,
-        "Current window",
+        tr((messages) => messages.home.usage.captions.currentWindow),
+        tr,
       ),
     });
   }
 
   if (usagePercentLabels.showWeekly && usagePercentLabels.weeklyPercent !== null) {
     accountCards.push({
-      label: usageShowRemaining ? "Weekly left" : "Weekly usage",
+      label: usageShowRemaining ? label.weeklyLeft : label.weeklyUsage,
       value: `${usagePercentLabels.weeklyPercent}%`,
       caption: buildWindowCaption(
         usagePercentLabels.weeklyResetLabel,
         accountRateLimits?.secondary?.windowDurationMins,
-        "Longer window",
+        tr((messages) => messages.home.usage.captions.longerWindow),
+        tr,
       ),
     });
   }
@@ -259,24 +319,24 @@ export function buildHomeUsageViewModel({
     accountCards.push(
       accountRateLimits.credits.unlimited
         ? {
-            label: "Credits",
-            value: "Unlimited",
-            caption: "Available balance",
+            label: label.credits,
+            value: tr((messages) => messages.home.usage.values.unlimited),
+            caption: tr((messages) => messages.home.usage.captions.availableBalance),
           }
         : {
-            label: "Credits",
+            label: label.credits,
             value: creditsBalance ?? "--",
-            suffix: creditsBalance ? "credits" : null,
-            caption: "Available balance",
+            suffix: creditsBalance ? suffix.credits : null,
+            caption: tr((messages) => messages.home.usage.captions.availableBalance),
           },
     );
   }
 
   if (planLabel) {
     accountCards.push({
-      label: "Plan",
+      label: label.plan,
       value: planLabel,
-      caption: formatAccountTypeLabel(accountInfo?.type),
+      caption: formatAccountTypeLabel(accountInfo?.type, tr),
     });
   }
 
@@ -284,7 +344,13 @@ export function buildHomeUsageViewModel({
     accountCards,
     accountMeta: accountInfo?.email ?? null,
     updatedLabel: localUsageSnapshot
-      ? `Updated ${formatRelativeTime(localUsageSnapshot.updatedAt)}`
+      ? tr((messages) => messages.home.usage.updated, {
+          time: formatRelativeTime(
+            localUsageSnapshot.updatedAt,
+            language,
+            tr((messages) => messages.time.now),
+          ),
+        })
       : null,
     usageCards,
     usageDays,

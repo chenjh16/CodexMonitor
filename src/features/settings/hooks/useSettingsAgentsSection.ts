@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AgentsSettings, GeneratedAgentConfiguration } from "@services/tauri";
 import type { ModelOption, WorkspaceInfo } from "@/types";
+import { useTranslation } from "@/i18n";
 import {
   connectWorkspace,
   createAgent,
@@ -83,6 +84,7 @@ const toErrorMessage = (value: unknown, fallback: string): string => {
 export const useSettingsAgentsSection = ({
   projects,
 }: UseSettingsAgentsSectionArgs): SettingsAgentsSectionProps => {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<AgentsSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdatingCore, setIsUpdatingCore] = useState(false);
@@ -111,11 +113,16 @@ export const useSettingsAgentsSection = ({
       const response = await getAgentsSettings();
       setSettings(response);
     } catch (refreshError) {
-      setError(toErrorMessage(refreshError, "Unable to load agents settings."));
+      setError(
+        toErrorMessage(
+          refreshError,
+          t((messages) => messages.settings.agentsSection.unableToLoadSettings),
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void refresh();
@@ -138,13 +145,18 @@ export const useSettingsAgentsSection = ({
         setSettings(response);
         return true;
       } catch (updateError) {
-        setError(toErrorMessage(updateError, "Unable to update agents core settings."));
+        setError(
+          toErrorMessage(
+            updateError,
+            t((messages) => messages.settings.agentsSection.unableToUpdateCore),
+          ),
+        );
         return false;
       } finally {
         setIsUpdatingCore(false);
       }
     },
-    [],
+    [t],
   );
 
   const onSetMultiAgentEnabled = useCallback(
@@ -193,13 +205,18 @@ export const useSettingsAgentsSection = ({
         setSettings(response);
         return true;
       } catch (createError) {
-        setError(toErrorMessage(createError, "Unable to create agent."));
+        setError(
+          toErrorMessage(
+            createError,
+            t((messages) => messages.settings.agentsSection.unableToCreateAgent),
+          ),
+        );
         return false;
       } finally {
         setCreatingAgent(false);
       }
     },
-    [],
+    [t],
   );
 
   const onUpdateAgent = useCallback(
@@ -217,7 +234,12 @@ export const useSettingsAgentsSection = ({
         setSettings(response);
         return true;
       } catch (updateError) {
-        setError(toErrorMessage(updateError, "Unable to update agent."));
+        setError(
+          toErrorMessage(
+            updateError,
+            t((messages) => messages.settings.agentsSection.unableToUpdateAgent),
+          ),
+        );
         return false;
       } finally {
         setUpdatingAgentName((current) =>
@@ -225,7 +247,7 @@ export const useSettingsAgentsSection = ({
         );
       }
     },
-    [],
+    [t],
   );
 
   const onDeleteAgent = useCallback(
@@ -240,13 +262,18 @@ export const useSettingsAgentsSection = ({
         setSettings(response);
         return true;
       } catch (deleteError) {
-        setError(toErrorMessage(deleteError, "Unable to delete agent."));
+        setError(
+          toErrorMessage(
+            deleteError,
+            t((messages) => messages.settings.agentsSection.unableToDeleteAgent),
+          ),
+        );
         return false;
       } finally {
         setDeletingAgentName((current) => (current === input.name ? null : current));
       }
     },
-    [],
+    [t],
   );
 
   const onReadAgentConfig = useCallback(async (agentName: string): Promise<string | null> => {
@@ -255,14 +282,19 @@ export const useSettingsAgentsSection = ({
     try {
       return await readAgentConfigToml(agentName);
     } catch (readError) {
-      setError(toErrorMessage(readError, "Unable to read agent config file."));
+      setError(
+        toErrorMessage(
+          readError,
+          t((messages) => messages.settings.agentsSection.unableToReadConfig),
+        ),
+      );
       return null;
     } finally {
       setReadingConfigAgentName((current) =>
         current === agentName ? null : current,
       );
     }
-  }, []);
+  }, [t]);
 
   const onWriteAgentConfig = useCallback(
     async (agentName: string, content: string): Promise<boolean> => {
@@ -273,7 +305,12 @@ export const useSettingsAgentsSection = ({
         await refresh();
         return true;
       } catch (writeError) {
-        setError(toErrorMessage(writeError, "Unable to write agent config file."));
+        setError(
+          toErrorMessage(
+            writeError,
+            t((messages) => messages.settings.agentsSection.unableToWriteConfig),
+          ),
+        );
         return false;
       } finally {
         setWritingConfigAgentName((current) =>
@@ -281,7 +318,7 @@ export const useSettingsAgentsSection = ({
         );
       }
     },
-    [refresh],
+    [refresh, t],
   );
 
   const generateDescription = useCallback(
@@ -293,7 +330,9 @@ export const useSettingsAgentsSection = ({
       const descriptionSeed = seed.description.trim();
       const developerInstructionsSeed = seed.developerInstructions.trim();
       if (!sourceWorkspaceId || !sourceWorkspaceName) {
-        setError("Add a workspace before generating agent configuration.");
+        setError(
+          t((messages) => messages.settings.agentsSection.addWorkspaceBeforeGenerate),
+        );
         return null;
       }
 
@@ -322,7 +361,7 @@ export const useSettingsAgentsSection = ({
         const nextDescription = generated.description.trim();
         const nextInstructions = generated.developerInstructions.trim();
         if (!nextDescription && !nextInstructions) {
-          setError("Generated agent configuration was empty.");
+          setError(t((messages) => messages.settings.agentsSection.generatedConfigEmpty));
           return null;
         }
         return {
@@ -330,7 +369,12 @@ export const useSettingsAgentsSection = ({
           developerInstructions: nextInstructions,
         };
       } catch (generateError) {
-        setError(toErrorMessage(generateError, "Unable to generate agent configuration."));
+        setError(
+          toErrorMessage(
+            generateError,
+            t((messages) => messages.settings.agentsSection.unableToGenerateConfig),
+          ),
+        );
         return null;
       } finally {
         setGeneratingDescriptionTarget((current) =>
@@ -338,7 +382,7 @@ export const useSettingsAgentsSection = ({
         );
       }
     },
-    [sourceWorkspaceConnected, sourceWorkspaceId, sourceWorkspaceName],
+    [sourceWorkspaceConnected, sourceWorkspaceId, sourceWorkspaceName, t],
   );
 
   return {

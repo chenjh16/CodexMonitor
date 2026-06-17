@@ -39,6 +39,7 @@ import { useDebouncedValue } from "../../../hooks/useDebouncedValue";
 import { getUsageLabels } from "../utils/usageLabels";
 import { formatRelativeTimeShort } from "../../../utils/time";
 import type { ThreadStatusById } from "../../../utils/threadStatus";
+import { useTranslation } from "@/i18n";
 
 const COLLAPSED_GROUPS_STORAGE_KEY = "codexmonitor.collapsedGroups";
 const UNGROUPED_COLLAPSE_ID = "__ungrouped__";
@@ -69,14 +70,8 @@ function getThreadBucketId(timestamp: number, nowMs: number): ThreadBucket["id"]
 function groupFlatThreadRowsByTimeBucket(
   groups: FlatThreadRootGroup[],
   nowMs: number,
+  bucketLabels: Record<ThreadBucket["id"], string>,
 ): ThreadBucket[] {
-  const bucketLabels: Record<ThreadBucket["id"], string> = {
-    now: "Now",
-    today: "Earlier today",
-    yesterday: "Yesterday",
-    week: "This week",
-    older: "Older",
-  };
   const order: ThreadBucket["id"][] = ["now", "today", "yesterday", "week", "older"];
   const bucketMap = new Map<ThreadBucket["id"], FlatThreadRow[]>();
 
@@ -217,6 +212,7 @@ export const Sidebar = memo(function Sidebar({
   onWorkspaceDragLeave,
   onWorkspaceDrop,
 }: SidebarProps) {
+  const { t } = useTranslation();
   const [expandedWorkspaces, setExpandedWorkspaces] = useState(
     new Set<string>(),
   );
@@ -358,9 +354,11 @@ export const Sidebar = memo(function Sidebar({
   const accountButtonLabel = accountEmail
     ? accountEmail
     : accountInfo?.type === "apikey"
-      ? "API key"
-      : "Sign in to Codex";
-  const accountActionLabel = accountEmail ? "Switch account" : "Sign in";
+      ? t((messages) => messages.sidebar.account.apiKey)
+      : t((messages) => messages.sidebar.account.signInToCodex);
+  const accountActionLabel = accountEmail
+    ? t((messages) => messages.sidebar.account.switchAccount)
+    : t((messages) => messages.sidebar.account.signIn);
   const showAccountSwitcher = Boolean(activeWorkspaceId);
   const accountSwitchDisabled = accountSwitching || !activeWorkspaceId;
   const accountCancelDisabled = !accountSwitching || !activeWorkspaceId;
@@ -673,9 +671,38 @@ export const Sidebar = memo(function Sidebar({
     () => flatThreadRootGroups.flatMap((group) => group.rows),
     [flatThreadRootGroups],
   );
+  const threadBucketLabels = useMemo<Record<ThreadBucket["id"], string>>(
+    () => ({
+      now: t((messages) => messages.sidebar.buckets.now),
+      today: t((messages) => messages.sidebar.buckets.today),
+      yesterday: t((messages) => messages.sidebar.buckets.yesterday),
+      week: t((messages) => messages.sidebar.buckets.week),
+      older: t((messages) => messages.sidebar.buckets.older),
+    }),
+    [t],
+  );
   const threadBuckets = useMemo(
-    () => groupFlatThreadRowsByTimeBucket(flatThreadRootGroups, Date.now()),
-    [flatThreadRootGroups],
+    () =>
+      groupFlatThreadRowsByTimeBucket(
+        flatThreadRootGroups,
+        Date.now(),
+        threadBucketLabels,
+      ),
+    [flatThreadRootGroups, threadBucketLabels],
+  );
+  const relativeTimeShortLabels = useMemo(
+    () => ({
+      now: t((messages) => messages.time.now),
+      minute: (count: number) =>
+        t((messages) => messages.time.minuteShort, { count }),
+      hour: (count: number) => t((messages) => messages.time.hourShort, { count }),
+      day: (count: number) => t((messages) => messages.time.dayShort, { count }),
+      week: (count: number) => t((messages) => messages.time.weekShort, { count }),
+      month: (count: number) =>
+        t((messages) => messages.time.monthShort, { count }),
+      year: (count: number) => t((messages) => messages.time.yearShort, { count }),
+    }),
+    [t],
   );
 
   const scrollFadeDeps = useMemo(
@@ -825,11 +852,17 @@ export const Sidebar = memo(function Sidebar({
   const getThreadTime = useCallback(
     (thread: ThreadSummary) => {
       const timestamp = thread.updatedAt ?? null;
-      return timestamp ? formatRelativeTimeShort(timestamp) : null;
+      return timestamp ? formatRelativeTimeShort(timestamp, relativeTimeShortLabels) : null;
     },
-    [],
+    [relativeTimeShortLabels],
   );
   const pinnedRootCount = useMemo(() => countRootRows(pinnedThreadRows), [pinnedThreadRows]);
+  const localizedWorkspaceDropText =
+    workspaceDropText === "Drop Project Here"
+      ? t((messages) => messages.sidebar.dropProjectHere)
+      : workspaceDropText === "Adding Project..."
+        ? t((messages) => messages.sidebar.addingProject)
+        : workspaceDropText;
 
   useEffect(() => {
     if (!addMenuAnchor) {
@@ -906,7 +939,7 @@ export const Sidebar = memo(function Sidebar({
           {workspaceDropText === "Drop Project Here" && (
             <FolderOpen className="workspace-drop-overlay-icon" aria-hidden />
           )}
-          {workspaceDropText}
+          {localizedWorkspaceDropText}
         </div>
       </div>
       <div
@@ -920,7 +953,9 @@ export const Sidebar = memo(function Sidebar({
           {pinnedThreadRows.length > 0 && (
             <div className="pinned-section">
               <div className="sidebar-section-header">
-                <div className="sidebar-section-title">Pinned conversations</div>
+                <div className="sidebar-section-title">
+                  {t((messages) => messages.sidebar.pinnedConversations)}
+                </div>
                 <div className="sidebar-section-count">{pinnedRootCount}</div>
               </div>
               <PinnedThreadList
@@ -1015,15 +1050,17 @@ export const Sidebar = memo(function Sidebar({
           {!groupedWorkspacesForRender.length && (
             <div className="empty">
               {isSearchActive
-                ? "No conversations match your search."
-                : "Add a workspace to start."}
+                ? t((messages) => messages.sidebar.noSearchResults)
+                : t((messages) => messages.sidebar.addWorkspaceToStart)}
             </div>
           )}
           {isThreadsOnlyMode &&
             groupedWorkspacesForRender.length > 0 &&
             flatThreadRows.length === 0 &&
             pinnedThreadRows.length === 0 && (
-              <div className="empty">No conversations yet.</div>
+              <div className="empty">
+                {t((messages) => messages.sidebar.noConversationsYet)}
+              </div>
             )}
         </div>
       </div>

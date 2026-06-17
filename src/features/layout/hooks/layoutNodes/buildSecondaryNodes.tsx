@@ -6,6 +6,7 @@ import type {
   LayoutNodesResult,
   LayoutSecondarySurface,
 } from "./types";
+import { useTranslation } from "@/i18n";
 
 export type SecondaryLayoutNodesOptions = LayoutSecondarySurface;
 
@@ -47,21 +48,24 @@ function buildDebugPanels(debugPanelProps: SecondaryLayoutNodesOptions["debugPan
   return { debugPanelNode, debugPanelFullNode };
 }
 
-function buildCompactEmptyNode({
-  title,
-  description,
+function CompactEmptyNode({
+  variant,
   onGoProjects,
 }: {
-  title: string;
-  description: string;
+  variant: "codex" | "git";
   onGoProjects: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="compact-empty">
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <h3>{t((messages) => messages.layout.noWorkspaceSelected)}</h3>
+      <p>
+        {variant === "codex"
+          ? t((messages) => messages.layout.chooseProjectToChat)
+          : t((messages) => messages.layout.selectProjectForDiffs)}
+      </p>
       <button className="ghost" onClick={onGoProjects}>
-        Go to Projects
+        {t((messages) => messages.layout.goToProjects)}
       </button>
     </div>
   );
@@ -74,25 +78,30 @@ function buildCompactGitBackNode(
     compactNavProps.centerMode === "diff" &&
     Boolean(compactNavProps.selectedDiffPath);
 
-  return (
-    <div className="compact-git-back">
-      <button
-        type="button"
-        className={`compact-git-switch-button${compactGitDiffActive ? "" : " active"}`}
-        onClick={compactNavProps.onBackFromDiff}
-      >
-        Files
-      </button>
-      <button
-        type="button"
-        className={`compact-git-switch-button${compactGitDiffActive ? " active" : ""}`}
-        onClick={compactNavProps.onShowSelectedDiff}
-        disabled={!compactNavProps.hasActiveGitDiffs}
-      >
-        Diff
-      </button>
-    </div>
-  );
+  const CompactGitBack = () => {
+    const { t } = useTranslation();
+    return (
+      <div className="compact-git-back">
+        <button
+          type="button"
+          className={`compact-git-switch-button${compactGitDiffActive ? "" : " active"}`}
+          onClick={compactNavProps.onBackFromDiff}
+        >
+          {t((messages) => messages.layout.files)}
+        </button>
+        <button
+          type="button"
+          className={`compact-git-switch-button${compactGitDiffActive ? " active" : ""}`}
+          onClick={compactNavProps.onShowSelectedDiff}
+          disabled={!compactNavProps.hasActiveGitDiffs}
+        >
+          {t((messages) => messages.layout.diff)}
+        </button>
+      </div>
+    );
+  };
+
+  return <CompactGitBack />;
 }
 
 export function buildSecondaryNodes(options: SecondaryLayoutNodesOptions): SecondaryLayoutNodes {
@@ -108,17 +117,19 @@ export function buildSecondaryNodes(options: SecondaryLayoutNodesOptions): Secon
 
   const { debugPanelNode, debugPanelFullNode } = buildDebugPanels(options.debugPanelProps);
 
-  const compactEmptyCodexNode = buildCompactEmptyNode({
-    title: "No workspace selected",
-    description: "Choose a project to start chatting.",
-    onGoProjects: options.compactNavProps.onGoProjects,
-  });
+  const compactEmptyCodexNode = (
+    <CompactEmptyNode
+      variant="codex"
+      onGoProjects={options.compactNavProps.onGoProjects}
+    />
+  );
 
-  const compactEmptyGitNode = buildCompactEmptyNode({
-    title: "No workspace selected",
-    description: "Select a project to inspect diffs.",
-    onGoProjects: options.compactNavProps.onGoProjects,
-  });
+  const compactEmptyGitNode = (
+    <CompactEmptyNode
+      variant="git"
+      onGoProjects={options.compactNavProps.onGoProjects}
+    />
+  );
 
   const compactGitBackNode = buildCompactGitBackNode(options.compactNavProps);
 

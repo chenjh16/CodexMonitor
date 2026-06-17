@@ -36,6 +36,7 @@ import {
 } from "../utils/messageRenderUtils";
 import { Markdown } from "./Markdown";
 import { isStandaloneMarkdownTable } from "./Markdown";
+import { useTranslation } from "@/i18n";
 
 type MarkdownFileLinkProps = {
   showMessageFilePath?: boolean;
@@ -108,6 +109,7 @@ const MessageImageGrid = memo(function MessageImageGrid({
   onOpen: (index: number) => void;
   hasText: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className={`message-image-grid${hasText ? " message-image-grid--with-text" : ""}`}
@@ -119,7 +121,9 @@ const MessageImageGrid = memo(function MessageImageGrid({
           type="button"
           className="message-image-thumb"
           onClick={() => onOpen(index)}
-          aria-label={`Open image ${index + 1}`}
+          aria-label={t((messages) => messages.messages.rows.openImage, {
+            index: index + 1,
+          })}
         >
           <img src={image.src} alt={image.label} loading="lazy" />
         </button>
@@ -137,6 +141,7 @@ const ImageLightbox = memo(function ImageLightbox({
   activeIndex: number;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const activeImage = images[activeIndex];
 
   useEffect(() => {
@@ -178,7 +183,7 @@ const ImageLightbox = memo(function ImageLightbox({
           type="button"
           className="message-image-lightbox-close"
           onClick={onClose}
-          aria-label="Close image preview"
+          aria-label={t((messages) => messages.messages.rows.closeImagePreview)}
         >
           <X size={16} aria-hidden />
         </button>
@@ -278,6 +283,12 @@ function toolIconForSummary(
 
   const toolName = toolNameFromTitle(item.title).toLowerCase();
   const title = item.title.toLowerCase();
+  if (toolName.includes("search")) {
+    return Search;
+  }
+  if (toolName.includes("read")) {
+    return FileText;
+  }
   if (toolName.includes("diff") || title.includes("diff")) {
     return Diff;
   }
@@ -307,6 +318,7 @@ export const WorkingIndicator = memo(function WorkingIndicator({
   showPollingFetchStatus = false,
   pollingIntervalMs = 12000,
 }: WorkingIndicatorProps) {
+  const { t } = useTranslation();
   const [elapsedMs, setElapsedMs] = useState(0);
   const [pollCountdownSeconds, setPollCountdownSeconds] = useState(() =>
     Math.max(1, Math.ceil(pollingIntervalMs / 1000)),
@@ -348,7 +360,9 @@ export const WorkingIndicator = memo(function WorkingIndicator({
           <div className="working-timer">
             <span className="working-timer-clock">{formatDurationMs(elapsedMs)}</span>
           </div>
-          <span className="working-text">{reasoningLabel || "Working…"}</span>
+          <span className="working-text">
+            {reasoningLabel || t((messages) => messages.messages.rows.working)}
+          </span>
         </div>
       )}
       {!isThinking && lastDurationMs !== null && hasItems && (
@@ -356,8 +370,12 @@ export const WorkingIndicator = memo(function WorkingIndicator({
           <span className="turn-complete-line" aria-hidden />
           <span className="turn-complete-label">
             {showPollingFetchStatus
-              ? `New message will be fetched in ${pollCountdownSeconds} seconds`
-              : `Done in ${formatDurationMs(lastDurationMs)}`}
+              ? t((messages) => messages.messages.rows.pollingFetch, {
+                  seconds: pollCountdownSeconds,
+                })
+              : t((messages) => messages.messages.rows.doneIn, {
+                  duration: formatDurationMs(lastDurationMs),
+                })}
           </span>
           <span className="turn-complete-line" aria-hidden />
         </div>
@@ -378,6 +396,9 @@ export const MessageRow = memo(function MessageRow({
   onOpenFileLinkMenu,
   onOpenThreadLink,
 }: MessageRowProps) {
+  const { t } = useTranslation();
+  const quoteMessageLabel = t((messages) => messages.messages.rows.quoteMessage);
+  const copyMessageLabel = t((messages) => messages.messages.rows.copyMessage);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const selectionSnapshotRef = useRef<string | null>(null);
@@ -392,10 +413,15 @@ export const MessageRow = memo(function MessageRow({
         if (!src) {
           return null;
         }
-        return { src, label: `Image ${index + 1}` };
+        return {
+          src,
+          label: t((messages) => messages.messages.rows.imageLabel, {
+            index: index + 1,
+          }),
+        };
       })
       .filter(Boolean) as MessageImage[];
-  }, [item.images]);
+  }, [item.images, t]);
   const isTableOnlyAssistantMessage =
     item.role === "assistant" &&
     hasText &&
@@ -484,8 +510,8 @@ export const MessageRow = memo(function MessageRow({
               selectionSnapshotRef.current = getSelectedMessageText();
             }}
             onClick={handleQuote}
-            aria-label="Quote message"
-            title="Quote message"
+            aria-label={quoteMessageLabel}
+            title={quoteMessageLabel}
           >
             <Quote size={14} aria-hidden />
           </button>
@@ -494,8 +520,8 @@ export const MessageRow = memo(function MessageRow({
           type="button"
           className={`ghost message-copy-button${isCopied ? " is-copied" : ""}`}
           onClick={() => onCopy(item)}
-          aria-label="Copy message"
-          title="Copy message"
+          aria-label={copyMessageLabel}
+          title={copyMessageLabel}
         >
           <span className="message-copy-icon" aria-hidden>
             <Copy className="message-copy-icon-copy" size={14} />
@@ -518,6 +544,7 @@ export const ReasoningRow = memo(function ReasoningRow({
   onOpenFileLinkMenu,
   onOpenThreadLink,
 }: ReasoningRowProps) {
+  const { t } = useTranslation();
   const { summaryTitle, bodyText, hasBody } = parsed;
   const reasoningTone: StatusTone = hasBody ? "completed" : "processing";
   return (
@@ -527,7 +554,7 @@ export const ReasoningRow = memo(function ReasoningRow({
         className="tool-inline-bar-toggle"
         onClick={() => onToggle(item.id)}
         aria-expanded={isExpanded}
-        aria-label="Toggle reasoning details"
+        aria-label={t((messages) => messages.messages.rows.toggleReasoningDetails)}
       />
       <div className="tool-inline-content">
         <button
@@ -569,7 +596,11 @@ export const ReviewRow = memo(function ReviewRow({
   onOpenFileLinkMenu,
   onOpenThreadLink,
 }: ReviewRowProps) {
-  const title = item.state === "started" ? "Review started" : "Review completed";
+  const { t } = useTranslation();
+  const title =
+    item.state === "started"
+      ? t((messages) => messages.messages.rows.reviewStarted)
+      : t((messages) => messages.messages.rows.reviewCompleted);
   return (
     <div className="item-card review">
       <div className="review-header">
@@ -577,7 +608,7 @@ export const ReviewRow = memo(function ReviewRow({
         <span
           className={`review-badge ${item.state === "started" ? "active" : "done"}`}
         >
-          Review
+          {t((messages) => messages.messages.rows.review)}
         </span>
       </div>
       {item.text && (
@@ -614,13 +645,20 @@ export const UserInputRow = memo(function UserInputRow({
   isExpanded,
   onToggle,
 }: UserInputRowProps) {
+  const { t } = useTranslation();
   const first = item.questions[0];
   const previewQuestion =
-    first?.question?.trim() || first?.header?.trim() || "Input requested";
-  const firstAnswer = first?.answers[0]?.trim() || "No answer provided";
+    first?.question?.trim() ||
+    first?.header?.trim() ||
+    t((messages) => messages.messages.rows.inputRequested);
+  const firstAnswer =
+    first?.answers[0]?.trim() ||
+    t((messages) => messages.messages.rows.noAnswerProvided);
   const previewAnswer =
     first && first.answers.length > 1
-      ? `${firstAnswer} +${first.answers.length - 1}`
+      ? `${firstAnswer} ${t((messages) => messages.messages.rows.more, {
+          count: first.answers.length - 1,
+        })}`
       : firstAnswer;
   const extraQuestions = Math.max(0, item.questions.length - 1);
 
@@ -631,7 +669,9 @@ export const UserInputRow = memo(function UserInputRow({
         className="tool-inline-bar-toggle"
         onClick={() => onToggle(item.id)}
         aria-expanded={isExpanded}
-        aria-label="Toggle answered input details"
+        aria-label={t(
+          (messages) => messages.messages.rows.toggleAnsweredInputDetails,
+        )}
       />
       <div className="tool-inline-content">
         <button
@@ -641,16 +681,27 @@ export const UserInputRow = memo(function UserInputRow({
           aria-expanded={isExpanded}
         >
           <Check className="tool-inline-icon completed" size={14} aria-hidden />
-          <span className="tool-inline-label">answered:</span>
+          <span className="tool-inline-label">
+            {t((messages) => messages.messages.rows.answered)}
+          </span>
           <span className="tool-inline-value user-input-inline-preview">
             {previewQuestion}: {previewAnswer}
-            {extraQuestions > 0 ? ` +${extraQuestions} more` : ""}
+            {extraQuestions > 0
+              ? ` ${t((messages) => messages.messages.rows.more, {
+                  count: extraQuestions,
+                })}`
+              : ""}
           </span>
         </button>
         {isExpanded && (
           <div className="user-input-inline-details">
             {item.questions.map((question, index) => {
-              const title = question.question || question.header || `Question ${index + 1}`;
+              const title =
+                question.question ||
+                question.header ||
+                t((messages) => messages.messages.rows.question, {
+                  index: index + 1,
+                });
               return (
                 <div
                   key={`${question.id}-${index}`}
@@ -670,7 +721,7 @@ export const UserInputRow = memo(function UserInputRow({
                     </div>
                   ) : (
                     <div className="user-input-inline-empty-answer">
-                      No answer provided.
+                      {t((messages) => messages.messages.rows.noAnswerProvided)}
                     </div>
                   )}
                 </div>
@@ -694,13 +745,43 @@ export const ToolRow = memo(function ToolRow({
   onOpenThreadLink,
   onRequestAutoScroll,
 }: ToolRowProps) {
+  const { t } = useTranslation();
   const isFileChange = item.toolType === "fileChange";
   const isCommand = item.toolType === "commandExecution";
   const isPlan = item.toolType === "plan";
   const commandText = isCommand
     ? item.title.replace(/^Command:\s*/i, "").trim()
     : "";
-  const summary = buildToolSummary(item, commandText);
+  const toolSummaryLabels = useMemo(
+    () => ({
+      command: t((messages) => messages.messages.rows.toolLabels.command),
+      commandFallback: t(
+        (messages) => messages.messages.rows.toolLabels.commandFallback,
+      ),
+      searching: t((messages) => messages.messages.rows.toolLabels.searching),
+      searched: t((messages) => messages.messages.rows.toolLabels.searched),
+      web: t((messages) => messages.messages.rows.toolLabels.web),
+      read: t((messages) => messages.messages.rows.toolLabels.read),
+      image: t((messages) => messages.messages.rows.toolLabels.image),
+      hook: t((messages) => messages.messages.rows.toolLabels.hook),
+      tool: t((messages) => messages.messages.rows.toolLabels.tool),
+      plan: t((messages) => messages.plan.title),
+      generatingPlan: t((messages) => messages.plan.generating),
+      waitingFor: t((messages) => messages.messages.rows.toolLabels.waitingFor),
+      waitedFor: t((messages) => messages.messages.rows.toolLabels.waitedFor),
+      resuming: t((messages) => messages.messages.rows.toolLabels.resuming),
+      resumed: t((messages) => messages.messages.rows.toolLabels.resumed),
+      closing: t((messages) => messages.messages.rows.toolLabels.closing),
+      closed: t((messages) => messages.messages.rows.toolLabels.closed),
+      spawning: t((messages) => messages.messages.rows.toolLabels.spawning),
+      spawned: t((messages) => messages.messages.rows.toolLabels.spawned),
+      sendingTo: t((messages) => messages.messages.rows.toolLabels.sendingTo),
+      sentTo: t((messages) => messages.messages.rows.toolLabels.sentTo),
+      subAgent: t((messages) => messages.messages.rows.toolLabels.subAgent),
+    }),
+    [t],
+  );
+  const summary = buildToolSummary(item, commandText, toolSummaryLabels);
   const changeNames = (item.changes ?? [])
     .map((change) => basename(change.path))
     .filter(Boolean);
@@ -709,8 +790,8 @@ export const ToolRow = memo(function ToolRow({
   const ToolIcon = toolIconForSummary(item, summary);
   const summaryLabel = isFileChange
     ? changeNames.length > 1
-      ? "files edited"
-      : "file edited"
+      ? t((messages) => messages.messages.rows.filesEdited)
+      : t((messages) => messages.messages.rows.fileEdited)
     : isCommand
       ? ""
       : summary.label;
@@ -718,7 +799,7 @@ export const ToolRow = memo(function ToolRow({
   const summaryValue = isFileChange
     ? changeNames.length > 1
       ? `${changeNames[0]} +${changeNames.length - 1}`
-      : changeNames[0] || "changes"
+      : changeNames[0] || t((messages) => messages.messages.rows.changes)
     : summary.value;
   const shouldFadeCommand =
     isCommand && !isExpanded && (summaryValue?.length ?? 0) > 80;
@@ -767,16 +848,19 @@ export const ToolRow = memo(function ToolRow({
       try {
         await exportMarkdownFile(output, buildPlanExportFileName(item.id));
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unable to export plan.";
+        const message =
+          error instanceof Error
+            ? error.message
+            : t((messages) => messages.messages.rows.unableToExportPlan);
         pushErrorToast({
-          title: "Plan export failed",
+          title: t((messages) => messages.messages.rows.planExportFailed),
           message,
         });
       } finally {
         setIsExportingPlan(false);
       }
     },
-    [item.id, summary.output],
+    [item.id, summary.output, t],
   );
 
   return (
@@ -786,7 +870,7 @@ export const ToolRow = memo(function ToolRow({
         className="tool-inline-bar-toggle"
         onClick={() => onToggle(item.id)}
         aria-expanded={isExpanded}
-        aria-label="Toggle tool details"
+        aria-label={t((messages) => messages.messages.rows.toggleToolDetails)}
       />
       <div className="tool-inline-content">
         <button
@@ -888,7 +972,9 @@ export const ToolRow = memo(function ToolRow({
               onClick={handlePlanExport}
               disabled={isExportingPlan}
             >
-              {isExportingPlan ? "Exporting..." : "Export .md"}
+              {isExportingPlan
+                ? t((messages) => messages.messages.rows.exporting)
+                : t((messages) => messages.messages.rows.exportMarkdown)}
             </button>
           </div>
         )}
@@ -898,7 +984,21 @@ export const ToolRow = memo(function ToolRow({
 });
 
 export const ExploreRow = memo(function ExploreRow({ item }: ExploreRowProps) {
-  const title = item.status === "exploring" ? "Exploring" : "Explored";
+  const { t } = useTranslation();
+  const title =
+    item.status === "exploring"
+      ? t((messages) => messages.messages.rows.exploring)
+      : t((messages) => messages.messages.rows.explored);
+  const exploreKindLabels = useMemo(
+    () => ({
+      file: t((messages) => messages.messages.rows.exploreKinds.file),
+      folder: t((messages) => messages.messages.rows.exploreKinds.folder),
+      command: t((messages) => messages.messages.rows.exploreKinds.command),
+      url: t((messages) => messages.messages.rows.exploreKinds.url),
+      text: t((messages) => messages.messages.rows.exploreKinds.text),
+    }),
+    [t],
+  );
   return (
     <div className="tool-inline explore-inline">
       <div className="tool-inline-bar-toggle" aria-hidden />
@@ -916,7 +1016,9 @@ export const ExploreRow = memo(function ExploreRow({ item }: ExploreRowProps) {
         <div className="explore-inline-list">
           {item.entries.map((entry, index) => (
             <div key={`${entry.kind}-${entry.label}-${index}`} className="explore-inline-item">
-              <span className="explore-inline-kind">{exploreKindLabel(entry.kind)}</span>
+              <span className="explore-inline-kind">
+                {exploreKindLabel(entry.kind, exploreKindLabels)}
+              </span>
               <span className="explore-inline-label">{entry.label}</span>
               {entry.detail && entry.detail !== entry.label && (
                 <span className="explore-inline-detail">{entry.detail}</span>

@@ -10,6 +10,7 @@ import {
 } from "../../design-system/components/popover/PopoverPrimitives";
 import { PinnedThreadList } from "./PinnedThreadList";
 import type { SidebarOverlayMenuAnchor, ThreadBucket } from "./sidebarTypes";
+import { useTranslation } from "@/i18n";
 
 type SidebarThreadsOnlySectionProps = {
   threadBuckets: ThreadBucket[];
@@ -55,16 +56,19 @@ export function SidebarThreadsOnlySection({
   onToggleAddMenu,
   onCreateThreadInProject,
 }: SidebarThreadsOnlySectionProps) {
+  const { t } = useTranslation();
   return (
     <div className="workspace-group">
       <div className="sidebar-section-header workspace-group-header-all-threads">
-        <div className="sidebar-section-title">Recent conversations</div>
+        <div className="sidebar-section-title">
+          {t((messages) => messages.sidebar.recentConversations)}
+        </div>
         <button
           className="ghost all-threads-add"
           onClick={onToggleAddMenu}
           data-tauri-drag-region="false"
-          aria-label="New thread in project"
-          title="New thread in project"
+          aria-label={t((messages) => messages.sidebar.newThreadInProject)}
+          title={t((messages) => messages.sidebar.newThreadInProject)}
           aria-expanded={addMenuOpen}
           disabled={projectOptionsForNewThread.length === 0}
         >

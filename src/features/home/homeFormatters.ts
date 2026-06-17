@@ -1,4 +1,5 @@
 import type { AccountSnapshot, LocalUsageDay } from "../../types";
+import type { Translator } from "@/i18n";
 
 export function formatCompactNumber(value: number | null | undefined) {
   if (value === null || value === undefined) {
@@ -19,11 +20,11 @@ export function formatCompactNumber(value: number | null | undefined) {
   return String(value);
 }
 
-export function formatCount(value: number | null | undefined) {
+export function formatCount(value: number | null | undefined, locale?: string) {
   if (value === null || value === undefined) {
     return "--";
   }
-  return new Intl.NumberFormat().format(value);
+  return new Intl.NumberFormat(locale).format(value);
 }
 
 export function formatDuration(valueMs: number | null | undefined) {
@@ -59,7 +60,7 @@ export function formatDurationCompact(valueMs: number | null | undefined) {
   return `${seconds}s`;
 }
 
-export function formatDayLabel(value: string | null | undefined) {
+export function formatDayLabel(value: string | null | undefined, locale?: string) {
   if (!value) {
     return "--";
   }
@@ -71,21 +72,27 @@ export function formatDayLabel(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
   }).format(date);
 }
 
-export function formatWeekRange(days: LocalUsageDay[]) {
+export function formatWeekRange(
+  days: LocalUsageDay[],
+  labels?: { noUsageData: string; rangeConnector: string },
+  locale?: string,
+) {
   if (days.length === 0) {
-    return "No usage data";
+    return labels?.noUsageData ?? "No usage data";
   }
   const first = days[0];
   const last = days[days.length - 1];
-  const firstLabel = formatDayLabel(first?.day);
-  const lastLabel = formatDayLabel(last?.day);
-  return first?.day === last?.day ? firstLabel : `${firstLabel} to ${lastLabel}`;
+  const firstLabel = formatDayLabel(first?.day, locale);
+  const lastLabel = formatDayLabel(last?.day, locale);
+  return first?.day === last?.day
+    ? firstLabel
+    : `${firstLabel} ${labels?.rangeConnector ?? "to"} ${lastLabel}`;
 }
 
 export function isUsageDayActive(day: LocalUsageDay) {
@@ -106,37 +113,52 @@ export function formatPlanType(value: string | null | undefined) {
 
 export function formatAccountTypeLabel(
   value: AccountSnapshot["type"] | null | undefined,
+  t?: Translator,
 ) {
   if (value === "chatgpt") {
-    return "ChatGPT account";
+    return t?.((messages) => messages.home.usage.values.chatgptAccount) ?? "ChatGPT account";
   }
   if (value === "apikey") {
-    return "API key";
+    return t?.((messages) => messages.home.usage.values.apiKey) ?? "API key";
   }
-  return "Connected account";
+  return t?.((messages) => messages.home.usage.values.connectedAccount) ?? "Connected account";
 }
 
-export function formatWindowDuration(valueMins: number | null | undefined) {
+export function formatWindowDuration(
+  valueMins: number | null | undefined,
+  t?: Translator,
+) {
   if (typeof valueMins !== "number" || !Number.isFinite(valueMins) || valueMins <= 0) {
     return null;
   }
   if (valueMins >= 60 * 24) {
     const days = Math.round(valueMins / (60 * 24));
-    return `${days} day${days === 1 ? "" : "s"} window`;
+    return t?.(
+      days === 1
+        ? (messages) => messages.home.usage.values.dayWindowOne
+        : (messages) => messages.home.usage.values.dayWindowOther,
+      { count: days },
+    ) ?? `${days} day${days === 1 ? "" : "s"} window`;
   }
   if (valueMins >= 60) {
     const hours = Math.round(valueMins / 60);
-    return `${hours}h window`;
+    return t?.((messages) => messages.home.usage.values.hourWindow, {
+      count: hours,
+    }) ?? `${hours}h window`;
   }
-  return `${Math.round(valueMins)}m window`;
+  const minutes = Math.round(valueMins);
+  return t?.((messages) => messages.home.usage.values.minuteWindow, {
+    count: minutes,
+  }) ?? `${minutes}m window`;
 }
 
 export function buildWindowCaption(
   resetLabel: string | null,
   windowDurationMins: number | null | undefined,
   fallback: string,
+  t?: Translator,
 ) {
-  const parts = [resetLabel, formatWindowDuration(windowDurationMins)].filter(Boolean);
+  const parts = [resetLabel, formatWindowDuration(windowDurationMins, t)].filter(Boolean);
   return parts.length > 0 ? parts.join(" · ") : fallback;
 }
 
@@ -154,9 +176,18 @@ export function formatCreditsBalance(value: string | null | undefined) {
   }).format(numeric);
 }
 
-export function formatDayCount(value: number | null | undefined) {
+export function formatDayCount(
+  value: number | null | undefined,
+  t?: Translator,
+) {
   if (value === null || value === undefined) {
     return "--";
   }
-  return `${value} day${value === 1 ? "" : "s"}`;
+  const unit =
+    t?.(
+      value === 1
+        ? (messages) => messages.home.usage.values.dayOne
+        : (messages) => messages.home.usage.values.dayOther,
+    ) ?? `day${value === 1 ? "" : "s"}`;
+  return `${value} ${unit}`;
 }

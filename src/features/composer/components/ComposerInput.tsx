@@ -22,6 +22,7 @@ import { useComposerDictationControls } from "../hooks/useComposerDictationContr
 import { useComposerInputLayout } from "../hooks/useComposerInputLayout";
 import { useComposerMobileActions } from "../hooks/useComposerMobileActions";
 import type { ReviewPromptState, ReviewPromptStep } from "../../threads/hooks/useReviewPrompt";
+import { useTranslation } from "@/i18n";
 
 type ComposerInputProps = {
   text: string;
@@ -136,6 +137,7 @@ export function ComposerInput({
   onReviewPromptUpdateCustomInstructions,
   onReviewPromptConfirmCustom,
 }: ComposerInputProps) {
+  const { t } = useTranslation();
   const suggestionListRef = useRef<HTMLDivElement | null>(null);
   const suggestionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const { isPhoneLayout, isPhoneTallInput } = useComposerInputLayout({
@@ -247,8 +249,8 @@ export function ComposerInput({
             className="composer-attach"
             onClick={onAddAttachment}
             disabled={disabled || !onAddAttachment}
-            aria-label="Add image"
-            title="Add image"
+            aria-label={t((messages) => messages.composer.addImage)}
+            title={t((messages) => messages.composer.addImage)}
           >
             <ImagePlus size={14} aria-hidden />
           </button>
@@ -275,8 +277,8 @@ export function ComposerInput({
             ref={textareaRef}
             placeholder={
               disabled
-                ? "Review in progress. Chat will re-enable when it completes."
-                : "Ask Codex to do something..."
+                ? t((messages) => messages.composer.reviewInProgress)
+                : t((messages) => messages.composer.placeholder)
             }
             value={text}
             onChange={handleTextareaChange}
@@ -297,8 +299,16 @@ export function ComposerInput({
                 }`}
                 onClick={onToggleExpand}
                 disabled={disabled}
-                aria-label={isExpanded ? "Collapse input" : "Expand input"}
-                title={isExpanded ? "Collapse input" : "Expand input"}
+                aria-label={
+                  isExpanded
+                    ? t((messages) => messages.composer.collapseInput)
+                    : t((messages) => messages.composer.expandInput)
+                }
+                title={
+                  isExpanded
+                    ? t((messages) => messages.composer.collapseInput)
+                    : t((messages) => messages.composer.expandInput)
+                }
               >
                 {isExpanded ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
               </button>
@@ -328,8 +338,8 @@ export function ComposerInput({
               }`}
               onClick={handleActionClick}
               disabled={(disabled && !canStop) || isDictationBusy || (!canStop && !canSend)}
-              aria-label={canStop ? "Stop" : sendLabel}
-              title={canStop ? "Stop" : sendLabel}
+              aria-label={canStop ? t((messages) => messages.composer.stop) : sendLabel}
+              title={canStop ? t((messages) => messages.composer.stop) : sendLabel}
             >
               {canStop ? (
                 <>
@@ -367,7 +377,7 @@ export function ComposerInput({
               className="ghost composer-dictation-error-dismiss"
               onClick={onDismissDictationError}
             >
-              Dismiss
+              {t((messages) => messages.composer.dismiss)}
             </button>
           </div>
         )}
@@ -380,7 +390,7 @@ export function ComposerInput({
                 className="ghost composer-dictation-error-dismiss"
                 onClick={onDismissDictationHint}
               >
-                Dismiss
+                {t((messages) => messages.composer.dismiss)}
               </button>
             )}
           </div>

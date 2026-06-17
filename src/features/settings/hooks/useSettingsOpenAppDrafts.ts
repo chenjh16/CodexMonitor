@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AppSettings, OpenAppTarget } from "@/types";
 import { DEFAULT_OPEN_APP_ID, OPEN_APP_STORAGE_KEY } from "@app/constants";
+import { useTranslation } from "@/i18n";
 import type { OpenAppDraft } from "@settings/components/settingsTypes";
 import {
   buildOpenAppDrafts,
@@ -19,6 +20,7 @@ export const useSettingsOpenAppDrafts = ({
   appSettings,
   onUpdateAppSettings,
 }: UseSettingsOpenAppDraftsParams) => {
+  const { t } = useTranslation();
   const [openAppDrafts, setOpenAppDrafts] = useState<OpenAppDraft[]>(() =>
     buildOpenAppDrafts(appSettings.openAppTargets),
   );
@@ -117,7 +119,7 @@ export const useSettingsOpenAppDrafts = ({
   const handleAddOpenApp = () => {
     const newTarget: OpenAppDraft = {
       id: createOpenAppId(),
-      label: "New App",
+      label: t((messages) => messages.settings.openApps.newApp),
       kind: "app",
       appName: "",
       command: null,

@@ -4,6 +4,7 @@ import {
   SettingsToggleRow,
   SettingsToggleSwitch,
 } from "@/features/design-system/components/settings/SettingsPrimitives";
+import { useTranslation } from "@/i18n";
 
 type SettingsGitSectionProps = {
   appSettings: AppSettings;
@@ -28,14 +29,16 @@ export function SettingsGitSection({
   onSaveCommitMessagePrompt,
   onResetCommitMessagePrompt,
 }: SettingsGitSectionProps) {
+  const { t } = useTranslation();
+
   return (
     <SettingsSection
-      title="Git"
-      subtitle="Manage how diffs are loaded in the Git sidebar."
+      title={t((messages) => messages.settings.gitSection.title)}
+      subtitle={t((messages) => messages.settings.gitSection.subtitle)}
     >
       <SettingsToggleRow
-        title="Preload git diffs"
-        subtitle="Make viewing git diff faster."
+        title={t((messages) => messages.settings.gitSection.preloadTitle)}
+        subtitle={t((messages) => messages.settings.gitSection.preloadSubtitle)}
       >
         <SettingsToggleSwitch
           pressed={appSettings.preloadGitDiffs}
@@ -48,8 +51,10 @@ export function SettingsGitSection({
         />
       </SettingsToggleRow>
       <SettingsToggleRow
-        title="Ignore whitespace changes"
-        subtitle="Hides whitespace-only changes in local and commit diffs."
+        title={t((messages) => messages.settings.gitSection.ignoreWhitespaceTitle)}
+        subtitle={t(
+          (messages) => messages.settings.gitSection.ignoreWhitespaceSubtitle,
+        )}
       >
         <SettingsToggleSwitch
           pressed={appSettings.gitDiffIgnoreWhitespaceChanges}
@@ -62,10 +67,13 @@ export function SettingsGitSection({
         />
       </SettingsToggleRow>
       <div className="settings-field">
-        <div className="settings-field-label">Commit message prompt</div>
+        <div className="settings-field-label">
+          {t((messages) => messages.settings.gitSection.commitPrompt)}
+        </div>
         <div className="settings-help">
-          Used when generating commit messages. Include <code>{"{diff}"}</code> to insert the
-          git diff.
+          {t((messages) => messages.settings.gitSection.commitPromptHelp, {
+            diff: "{diff}",
+          })}
         </div>
         <textarea
           className="settings-agents-textarea"
@@ -83,7 +91,7 @@ export function SettingsGitSection({
             }}
             disabled={commitMessagePromptSaving || !commitMessagePromptDirty}
           >
-            Reset
+            {t((messages) => messages.common.reset)}
           </button>
           <button
             type="button"
@@ -93,18 +101,19 @@ export function SettingsGitSection({
             }}
             disabled={commitMessagePromptSaving || !commitMessagePromptDirty}
           >
-            {commitMessagePromptSaving ? "Saving..." : "Save"}
+            {commitMessagePromptSaving
+              ? t((messages) => messages.settings.gitSection.saving)
+              : t((messages) => messages.common.save)}
           </button>
         </div>
       </div>
       {models.length > 0 && (
         <div className="settings-field">
           <label className="settings-field-label" htmlFor="commit-message-model-select">
-            Commit message model
+            {t((messages) => messages.settings.gitSection.commitModel)}
           </label>
           <div className="settings-help">
-            The model used when generating commit messages. Leave on default to use the
-            workspace model.
+            {t((messages) => messages.settings.gitSection.commitModelHelp)}
           </div>
           <select
             id="commit-message-model-select"
@@ -118,7 +127,9 @@ export function SettingsGitSection({
               });
             }}
           >
-            <option value="">Default</option>
+            <option value="">
+              {t((messages) => messages.settings.gitSection.default)}
+            </option>
             {models.map((model) => (
               <option key={model.id} value={model.model}>
                 {model.displayName?.trim() || model.model}

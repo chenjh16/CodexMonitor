@@ -10,6 +10,7 @@ import type {
   ShortcutDrafts,
   ShortcutSettingKey,
 } from "@settings/components/settingsTypes";
+import { useTranslation } from "@/i18n";
 
 type ShortcutItem = {
   label: string;
@@ -47,6 +48,8 @@ function ShortcutField({
   ) => void;
   onClearShortcut: (key: ShortcutSettingKey) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="settings-field">
       <div className="settings-field-label">{item.label}</div>
@@ -55,7 +58,7 @@ function ShortcutField({
           className="settings-input settings-input--shortcut"
           value={formatShortcut(shortcutDrafts[item.draftKey])}
           onKeyDown={(event) => onShortcutKeyDown(event, item.settingKey)}
-          placeholder="Type shortcut"
+          placeholder={t((messages) => messages.settings.shortcuts.typeShortcut)}
           readOnly
         />
         <button
@@ -63,7 +66,7 @@ function ShortcutField({
           className="ghost settings-button-compact"
           onClick={() => onClearShortcut(item.settingKey)}
         >
-          Clear
+          {t((messages) => messages.settings.shortcuts.clear)}
         </button>
       </div>
       <div className="settings-help">{item.help}</div>
@@ -76,145 +79,156 @@ export function SettingsShortcutsSection({
   onShortcutKeyDown,
   onClearShortcut,
 }: SettingsShortcutsSectionProps) {
+  const { t } = useTranslation();
   const isMac = isMacPlatform();
   const [searchQuery, setSearchQuery] = useState("");
+  const defaultHelp = (shortcut: string) =>
+    t((messages) => messages.settings.shortcuts.defaultHelp, {
+      shortcut: formatShortcut(shortcut),
+    });
+  const focusedHelp = (shortcut: string) =>
+    t((messages) => messages.settings.shortcuts.focusedHelp, {
+      shortcut: formatShortcut(shortcut),
+    });
 
   const groups = useMemo<ShortcutGroup[]>(
     () => [
       {
-        title: "File",
-        subtitle: "Create agents and worktrees from the keyboard.",
+        title: t((messages) => messages.settings.shortcuts.file),
+        subtitle: t((messages) => messages.settings.shortcuts.fileSubtitle),
         items: [
           {
-            label: "New Agent",
+            label: t((messages) => messages.settings.shortcuts.newAgent),
             draftKey: "newAgent",
             settingKey: "newAgentShortcut",
-            help: `Default: ${formatShortcut("cmd+n")}`,
+            help: defaultHelp("cmd+n"),
           },
           {
-            label: "New Worktree Agent",
+            label: t((messages) => messages.settings.shortcuts.newWorktreeAgent),
             draftKey: "newWorktreeAgent",
             settingKey: "newWorktreeAgentShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+n")}`,
+            help: defaultHelp("cmd+shift+n"),
           },
           {
-            label: "New Clone Agent",
+            label: t((messages) => messages.settings.shortcuts.newCloneAgent),
             draftKey: "newCloneAgent",
             settingKey: "newCloneAgentShortcut",
-            help: `Default: ${formatShortcut("cmd+alt+n")}`,
+            help: defaultHelp("cmd+alt+n"),
           },
           {
-            label: "Archive active thread",
+            label: t((messages) => messages.settings.shortcuts.archiveActiveThread),
             draftKey: "archiveThread",
             settingKey: "archiveThreadShortcut",
-            help: `Default: ${formatShortcut(isMac ? "cmd+ctrl+a" : "ctrl+alt+a")}`,
+            help: defaultHelp(isMac ? "cmd+ctrl+a" : "ctrl+alt+a"),
           },
         ],
       },
       {
-        title: "Composer",
-        subtitle: "Cycle between model, access, reasoning, and collaboration modes.",
+        title: t((messages) => messages.settings.shortcuts.composer),
+        subtitle: t((messages) => messages.settings.shortcuts.composerSubtitle),
         items: [
           {
-            label: "Cycle model",
+            label: t((messages) => messages.settings.shortcuts.cycleModel),
             draftKey: "model",
             settingKey: "composerModelShortcut",
-            help: `Press a new shortcut while focused. Default: ${formatShortcut("cmd+shift+m")}`,
+            help: focusedHelp("cmd+shift+m"),
           },
           {
-            label: "Cycle access mode",
+            label: t((messages) => messages.settings.shortcuts.cycleAccessMode),
             draftKey: "access",
             settingKey: "composerAccessShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+a")}`,
+            help: defaultHelp("cmd+shift+a"),
           },
           {
-            label: "Cycle reasoning mode",
+            label: t((messages) => messages.settings.shortcuts.cycleReasoningMode),
             draftKey: "reasoning",
             settingKey: "composerReasoningShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+r")}`,
+            help: defaultHelp("cmd+shift+r"),
           },
           {
-            label: "Cycle collaboration mode",
+            label: t((messages) => messages.settings.shortcuts.cycleCollaborationMode),
             draftKey: "collaboration",
             settingKey: "composerCollaborationShortcut",
-            help: `Default: ${formatShortcut("shift+tab")}`,
+            help: defaultHelp("shift+tab"),
           },
           {
-            label: "Stop active run",
+            label: t((messages) => messages.settings.shortcuts.stopActiveRun),
             draftKey: "interrupt",
             settingKey: "interruptShortcut",
-            help: `Default: ${formatShortcut(getDefaultInterruptShortcut())}`,
+            help: defaultHelp(getDefaultInterruptShortcut()),
           },
         ],
       },
       {
-        title: "Panels",
-        subtitle: "Toggle sidebars and panels.",
+        title: t((messages) => messages.settings.shortcuts.panels),
+        subtitle: t((messages) => messages.settings.shortcuts.panelsSubtitle),
         items: [
           {
-            label: "Toggle projects sidebar",
+            label: t((messages) => messages.settings.shortcuts.toggleProjectsSidebar),
             draftKey: "projectsSidebar",
             settingKey: "toggleProjectsSidebarShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+p")}`,
+            help: defaultHelp("cmd+shift+p"),
           },
           {
-            label: "Toggle git sidebar",
+            label: t((messages) => messages.settings.shortcuts.toggleGitSidebar),
             draftKey: "gitSidebar",
             settingKey: "toggleGitSidebarShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+g")}`,
+            help: defaultHelp("cmd+shift+g"),
           },
           {
-            label: "Branch switcher",
+            label: t((messages) => messages.settings.shortcuts.branchSwitcher),
             draftKey: "branchSwitcher",
             settingKey: "branchSwitcherShortcut",
-            help: `Default: ${formatShortcut("cmd+b")}`,
+            help: defaultHelp("cmd+b"),
           },
           {
-            label: "Toggle debug panel",
+            label: t((messages) => messages.settings.shortcuts.toggleDebugPanel),
             draftKey: "debugPanel",
             settingKey: "toggleDebugPanelShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+d")}`,
+            help: defaultHelp("cmd+shift+d"),
           },
           {
-            label: "Toggle terminal panel",
+            label: t((messages) => messages.settings.shortcuts.toggleTerminalPanel),
             draftKey: "terminal",
             settingKey: "toggleTerminalShortcut",
-            help: `Default: ${formatShortcut("cmd+shift+t")}`,
+            help: defaultHelp("cmd+shift+t"),
           },
         ],
       },
       {
-        title: "Navigation",
-        subtitle: "Cycle between agents and workspaces.",
+        title: t((messages) => messages.settings.shortcuts.navigation),
+        subtitle: t((messages) => messages.settings.shortcuts.navigationSubtitle),
         items: [
           {
-            label: "Next agent",
+            label: t((messages) => messages.settings.shortcuts.nextAgent),
             draftKey: "cycleAgentNext",
             settingKey: "cycleAgentNextShortcut",
-            help: `Default: ${formatShortcut(isMac ? "cmd+ctrl+down" : "ctrl+alt+down")}`,
+            help: defaultHelp(isMac ? "cmd+ctrl+down" : "ctrl+alt+down"),
           },
           {
-            label: "Previous agent",
+            label: t((messages) => messages.settings.shortcuts.previousAgent),
             draftKey: "cycleAgentPrev",
             settingKey: "cycleAgentPrevShortcut",
-            help: `Default: ${formatShortcut(isMac ? "cmd+ctrl+up" : "ctrl+alt+up")}`,
+            help: defaultHelp(isMac ? "cmd+ctrl+up" : "ctrl+alt+up"),
           },
           {
-            label: "Next workspace",
+            label: t((messages) => messages.settings.shortcuts.nextWorkspace),
             draftKey: "cycleWorkspaceNext",
             settingKey: "cycleWorkspaceNextShortcut",
-            help: `Default: ${formatShortcut(isMac ? "cmd+shift+down" : "ctrl+alt+shift+down")}`,
+            help: defaultHelp(
+              isMac ? "cmd+shift+down" : "ctrl+alt+shift+down",
+            ),
           },
           {
-            label: "Previous workspace",
+            label: t((messages) => messages.settings.shortcuts.previousWorkspace),
             draftKey: "cycleWorkspacePrev",
             settingKey: "cycleWorkspacePrevShortcut",
-            help: `Default: ${formatShortcut(isMac ? "cmd+shift+up" : "ctrl+alt+shift+up")}`,
+            help: defaultHelp(isMac ? "cmd+shift+up" : "ctrl+alt+shift+up"),
           },
         ],
       },
     ],
-    [isMac],
+    [defaultHelp, focusedHelp, isMac, t],
   );
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
@@ -235,18 +249,18 @@ export function SettingsShortcutsSection({
 
   return (
     <SettingsSection
-      title="Shortcuts"
-      subtitle="Customize keyboard shortcuts for file actions, composer, panels, and navigation."
+      title={t((messages) => messages.settings.shortcuts.title)}
+      subtitle={t((messages) => messages.settings.shortcuts.subtitle)}
     >
       <div className="settings-field settings-shortcuts-search">
         <label className="settings-field-label" htmlFor="settings-shortcuts-search">
-          Search shortcuts
+          {t((messages) => messages.settings.shortcuts.searchShortcuts)}
         </label>
         <div className="settings-field-row">
           <input
             id="settings-shortcuts-search"
             className="settings-input"
-            placeholder="Search shortcuts"
+            placeholder={t((messages) => messages.settings.shortcuts.searchShortcuts)}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
           />
@@ -256,11 +270,13 @@ export function SettingsShortcutsSection({
               className="ghost settings-button-compact"
               onClick={() => setSearchQuery("")}
             >
-              Clear
+              {t((messages) => messages.settings.shortcuts.clear)}
             </button>
           )}
         </div>
-        <div className="settings-help">Filter by section name, action, or default shortcut.</div>
+        <div className="settings-help">
+          {t((messages) => messages.settings.shortcuts.searchHelp)}
+        </div>
       </div>
       {filteredGroups.map((group, index) => (
         <div key={group.title}>
@@ -279,7 +295,11 @@ export function SettingsShortcutsSection({
       ))}
       {filteredGroups.length === 0 && (
         <div className="settings-empty">
-          No shortcuts match {normalizedSearchQuery ? `"${searchQuery.trim()}"` : "your search"}.
+          {t((messages) => messages.settings.shortcuts.noMatches, {
+            query: normalizedSearchQuery
+              ? `"${searchQuery.trim()}"`
+              : t((messages) => messages.settings.shortcuts.noMatchesFallback),
+          })}
         </div>
       )}
     </SettingsSection>

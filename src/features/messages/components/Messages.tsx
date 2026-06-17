@@ -22,6 +22,7 @@ import {
   WorkingIndicator,
 } from "./MessageRows";
 import { useMessagesViewState } from "./useMessagesViewState";
+import { useTranslation } from "@/i18n";
 
 type MessagesProps = {
   items: ConversationItem[];
@@ -71,6 +72,7 @@ export const Messages = memo(function Messages({
   onOpenThreadLink,
   onQuoteMessage,
 }: MessagesProps) {
+  const { t } = useTranslation();
   const activeUserInputRequestId =
     threadId && userInputRequests.length
       ? (userInputRequests.find(
@@ -165,7 +167,11 @@ export const Messages = memo(function Messages({
     }
     if (item.kind === "reasoning") {
       const isExpanded = expandedItems.has(item.id);
-      const parsed = reasoningMetaById.get(item.id) ?? parseReasoning(item);
+      const parsed =
+        reasoningMetaById.get(item.id) ??
+        parseReasoning(item, {
+          reasoning: t((messages) => messages.messages.rows.reasoning),
+        });
       return (
         <ReasoningRow
           key={item.id}
@@ -243,10 +249,20 @@ export const Messages = memo(function Messages({
             const { group } = entry;
             const isCollapsed = collapsedToolGroups.has(group.id);
             const summaryParts = [
-              formatCount(group.toolCount, "tool call", "tool calls"),
+              formatCount(
+                group.toolCount,
+                t((messages) => messages.messages.rows.toolCallOne),
+                t((messages) => messages.messages.rows.toolCallOther),
+              ),
             ];
             if (group.messageCount > 0) {
-              summaryParts.push(formatCount(group.messageCount, "message", "messages"));
+              summaryParts.push(
+                formatCount(
+                  group.messageCount,
+                  t((messages) => messages.messages.rows.messageOne),
+                  t((messages) => messages.messages.rows.messageOther),
+                ),
+              );
             }
             const summaryText = summaryParts.join(", ");
             const groupBodyId = `tool-group-${group.id}`;
@@ -263,7 +279,11 @@ export const Messages = memo(function Messages({
                     onClick={() => toggleToolGroup(group.id)}
                     aria-expanded={!isCollapsed}
                     aria-controls={groupBodyId}
-                    aria-label={isCollapsed ? "Expand tool calls" : "Collapse tool calls"}
+                    aria-label={
+                      isCollapsed
+                        ? t((messages) => messages.messages.rows.expandToolCalls)
+                        : t((messages) => messages.messages.rows.collapseToolCalls)
+                    }
                   >
                     <span className="tool-group-chevron" aria-hidden>
                       <ChevronIcon size={14} />
@@ -294,14 +314,18 @@ export const Messages = memo(function Messages({
         />
         {!items.length && !userInputNode && !isThinking && !isLoadingMessages && (
           <div className="empty messages-empty">
-            {threadId ? "Send a prompt to the agent." : "Send a prompt to start a new agent."}
+            {threadId
+              ? t((messages) => messages.messages.rows.sendPromptToAgent)
+              : t((messages) => messages.messages.rows.sendPromptToStartAgent)}
           </div>
         )}
         {!items.length && !userInputNode && !isThinking && isLoadingMessages && (
           <div className="empty messages-empty">
             <div className="messages-loading-indicator" role="status" aria-live="polite">
               <span className="working-spinner" aria-hidden />
-              <span className="messages-loading-label">Loading…</span>
+              <span className="messages-loading-label">
+                {t((messages) => messages.messages.rows.loading)}
+              </span>
             </div>
           </div>
         )}

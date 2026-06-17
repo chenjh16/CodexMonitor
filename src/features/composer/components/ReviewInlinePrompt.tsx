@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useTranslation } from "@/i18n";
 import type {
   ReviewPromptState,
   ReviewPromptStep,
@@ -40,6 +41,7 @@ const PresetStep = memo(function PresetStep({
   highlightedPresetIndex: number;
   onHighlightPreset: (index: number) => void;
 }) {
+  const { t } = useTranslation();
   const optionClass = (index: number) =>
     `review-inline-option${index === highlightedPresetIndex ? " is-selected" : ""}`;
   return (
@@ -51,8 +53,12 @@ const PresetStep = memo(function PresetStep({
         onMouseEnter={() => onHighlightPreset(0)}
         disabled={isSubmitting}
       >
-        <span className="review-inline-option-title">Review against a base branch</span>
-        <span className="review-inline-option-subtitle">(PR Style)</span>
+        <span className="review-inline-option-title">
+          {t((messages) => messages.composer.reviewPrompt.reviewAgainstBaseBranch)}
+        </span>
+        <span className="review-inline-option-subtitle">
+          {t((messages) => messages.composer.reviewPrompt.prStyle)}
+        </span>
       </button>
       <button
         type="button"
@@ -61,7 +67,9 @@ const PresetStep = memo(function PresetStep({
         onMouseEnter={() => onHighlightPreset(1)}
         disabled={isSubmitting}
       >
-        <span className="review-inline-option-title">Review uncommitted changes</span>
+        <span className="review-inline-option-title">
+          {t((messages) => messages.composer.reviewPrompt.reviewUncommitted)}
+        </span>
       </button>
       <button
         type="button"
@@ -70,7 +78,9 @@ const PresetStep = memo(function PresetStep({
         onMouseEnter={() => onHighlightPreset(2)}
         disabled={isSubmitting}
       >
-        <span className="review-inline-option-title">Review a commit</span>
+        <span className="review-inline-option-title">
+          {t((messages) => messages.composer.reviewPrompt.reviewCommit)}
+        </span>
       </button>
       <button
         type="button"
@@ -79,7 +89,9 @@ const PresetStep = memo(function PresetStep({
         onMouseEnter={() => onHighlightPreset(3)}
         disabled={isSubmitting}
       >
-        <span className="review-inline-option-title">Custom review instructions</span>
+        <span className="review-inline-option-title">
+          {t((messages) => messages.composer.reviewPrompt.customReviewInstructions)}
+        </span>
       </button>
     </div>
   );
@@ -102,6 +114,7 @@ const BaseBranchStep = memo(function BaseBranchStep({
   highlightedBranchIndex: number;
   onHighlightBranch: (index: number) => void;
 }) {
+  const { t } = useTranslation();
   const branches = reviewPrompt.branches;
   return (
     <div className="review-inline-section">
@@ -112,7 +125,7 @@ const BaseBranchStep = memo(function BaseBranchStep({
           onClick={onShowPreset}
           disabled={reviewPrompt.isSubmitting}
         >
-          Back
+          {t((messages) => messages.composer.reviewPrompt.back)}
         </button>
         <button
           type="button"
@@ -120,15 +133,25 @@ const BaseBranchStep = memo(function BaseBranchStep({
           onClick={() => void onConfirmBranch()}
           disabled={reviewPrompt.isSubmitting || !reviewPrompt.selectedBranch.trim()}
         >
-          Start review
+          {t((messages) => messages.composer.reviewPrompt.startReview)}
         </button>
       </div>
-      <div className="review-inline-hint">Pick a recent local branch:</div>
-      <div className="review-inline-list" role="listbox" aria-label="Base branches">
+      <div className="review-inline-hint">
+        {t((messages) => messages.composer.reviewPrompt.pickRecentBranch)}
+      </div>
+      <div
+        className="review-inline-list"
+        role="listbox"
+        aria-label={t((messages) => messages.composer.reviewPrompt.baseBranches)}
+      >
         {reviewPrompt.isLoadingBranches ? (
-          <div className="review-inline-empty">Loading branches…</div>
+          <div className="review-inline-empty">
+            {t((messages) => messages.composer.reviewPrompt.loadingBranches)}
+          </div>
         ) : branches.length === 0 ? (
-          <div className="review-inline-empty">No branches found.</div>
+          <div className="review-inline-empty">
+            {t((messages) => messages.composer.reviewPrompt.noBranchesFound)}
+          </div>
         ) : (
           branches.map((branch, index) => {
             const selected = index === highlightedBranchIndex;
@@ -173,6 +196,7 @@ const CommitStep = memo(function CommitStep({
   highlightedCommitIndex: number;
   onHighlightCommit: (index: number) => void;
 }) {
+  const { t } = useTranslation();
   const commits = reviewPrompt.commits;
   return (
     <div className="review-inline-section">
@@ -183,7 +207,7 @@ const CommitStep = memo(function CommitStep({
           onClick={onShowPreset}
           disabled={reviewPrompt.isSubmitting}
         >
-          Back
+          {t((messages) => messages.composer.reviewPrompt.back)}
         </button>
         <button
           type="button"
@@ -191,15 +215,25 @@ const CommitStep = memo(function CommitStep({
           onClick={() => void onConfirmCommit()}
           disabled={reviewPrompt.isSubmitting || !reviewPrompt.selectedCommitSha}
         >
-          Start review
+          {t((messages) => messages.composer.reviewPrompt.startReview)}
         </button>
       </div>
-      <div className="review-inline-hint">Select a recent commit:</div>
-      <div className="review-inline-list" role="listbox" aria-label="Commits">
+      <div className="review-inline-hint">
+        {t((messages) => messages.composer.reviewPrompt.selectRecentCommit)}
+      </div>
+      <div
+        className="review-inline-list"
+        role="listbox"
+        aria-label={t((messages) => messages.composer.reviewPrompt.commits)}
+      >
         {reviewPrompt.isLoadingCommits ? (
-          <div className="review-inline-empty">Loading commits…</div>
+          <div className="review-inline-empty">
+            {t((messages) => messages.composer.reviewPrompt.loadingCommits)}
+          </div>
         ) : commits.length === 0 ? (
-          <div className="review-inline-empty">No commits found.</div>
+          <div className="review-inline-empty">
+            {t((messages) => messages.composer.reviewPrompt.noCommitsFound)}
+          </div>
         ) : (
           commits.map((commit, index) => {
             const title = commit.summary || commit.sha;
@@ -242,6 +276,7 @@ const CustomStep = memo(function CustomStep({
   onUpdateCustomInstructions: (value: string) => void;
   onConfirmCustom: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const canSubmit = reviewPrompt.customInstructions.trim().length > 0;
   return (
     <div className="review-inline-section">
@@ -252,7 +287,7 @@ const CustomStep = memo(function CustomStep({
           onClick={onShowPreset}
           disabled={reviewPrompt.isSubmitting}
         >
-          Back
+          {t((messages) => messages.composer.reviewPrompt.back)}
         </button>
         <button
           type="button"
@@ -260,18 +295,20 @@ const CustomStep = memo(function CustomStep({
           onClick={() => void onConfirmCustom()}
           disabled={reviewPrompt.isSubmitting || !canSubmit}
         >
-          Start review
+          {t((messages) => messages.composer.reviewPrompt.startReview)}
         </button>
       </div>
       <label className="review-inline-label" htmlFor="review-inline-custom-instructions">
-        Instructions
+        {t((messages) => messages.composer.reviewPrompt.instructions)}
       </label>
       <textarea
         id="review-inline-custom-instructions"
         className="review-inline-textarea"
         value={reviewPrompt.customInstructions}
         onChange={(event) => onUpdateCustomInstructions(event.target.value)}
-        placeholder="Focus on correctness, edge cases, and missing tests."
+        placeholder={t(
+          (messages) => messages.composer.reviewPrompt.instructionsPlaceholder,
+        )}
         autoFocus
         rows={6}
       />
@@ -299,21 +336,22 @@ export const ReviewInlinePrompt = memo(function ReviewInlinePrompt({
   onUpdateCustomInstructions,
   onConfirmCustom,
 }: ReviewInlinePromptProps) {
+  const { t } = useTranslation();
   const { step, error, isSubmitting } = reviewPrompt;
 
   const title = useMemo(() => {
     switch (step) {
       case "baseBranch":
-        return "Select a base branch";
+        return t((messages) => messages.composer.reviewPrompt.selectBaseBranch);
       case "commit":
-        return "Select a commit to review";
+        return t((messages) => messages.composer.reviewPrompt.selectCommit);
       case "custom":
-        return "Custom review instructions";
+        return t((messages) => messages.composer.reviewPrompt.customInstructions);
       case "preset":
       default:
-        return "Select a review preset";
+        return t((messages) => messages.composer.reviewPrompt.selectPreset);
     }
-  }, [step]);
+  }, [step, t]);
 
   return (
     <div className="review-inline" role="dialog" aria-label={title}>

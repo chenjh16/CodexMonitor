@@ -16,6 +16,7 @@ import {
   resizeTerminalSession,
   writeTerminalSession,
 } from "../../../services/tauri";
+import { useTranslation } from "@/i18n";
 
 const MAX_BUFFER_CHARS = 200_000;
 
@@ -119,6 +120,7 @@ export function useTerminalSession({
   onDebug,
   onSessionExit,
 }: UseTerminalSessionOptions): TerminalSessionState {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const terminalRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -131,7 +133,9 @@ export function useTerminalSession({
   const activeTerminalIdRef = useRef<string | null>(null);
   const pendingFocusRef = useRef(false);
   const [status, setStatus] = useState<TerminalStatus>("idle");
-  const [message, setMessage] = useState("Open a terminal to start a session.");
+  const [message, setMessage] = useState(() =>
+    t((messages) => messages.terminal.openToStart),
+  );
   const [hasSession, setHasSession] = useState(false);
   const [readyKey, setReadyKey] = useState<string | null>(null);
   const [sessionResetCounter, setSessionResetCounter] = useState(0);
@@ -147,9 +151,9 @@ export function useTerminalSession({
       terminalRef.current?.reset();
       setHasSession(false);
       setStatus("idle");
-      setMessage("Open a terminal to start a session.");
+      setMessage(t((messages) => messages.terminal.openToStart));
     }
-  }, [readyKey]);
+  }, [readyKey, t]);
 
   const activeKey = useMemo(() => {
     if (!activeWorkspace || !activeTerminalId) {
@@ -312,14 +316,14 @@ export function useTerminalSession({
     }
     if (!activeWorkspace || !activeTerminalId) {
       setStatus("idle");
-      setMessage("Open a terminal to start a session.");
+      setMessage(t((messages) => messages.terminal.openToStart));
       setHasSession(false);
       setReadyKey(null);
       return;
     }
     if (!terminalRef.current || !fitAddonRef.current) {
       setStatus("idle");
-      setMessage("Preparing terminal...");
+      setMessage(t((messages) => messages.terminal.preparing));
       setHasSession(false);
       setReadyKey(null);
       return;
@@ -332,13 +336,13 @@ export function useTerminalSession({
     const rows = terminalRef.current.rows;
     const openSession = async () => {
       setStatus("connecting");
-      setMessage("Starting terminal session...");
+      setMessage(t((messages) => messages.terminal.starting));
       if (!openedSessionsRef.current.has(key)) {
         await openTerminalSession(activeWorkspace.id, activeTerminalId, cols, rows);
         openedSessionsRef.current.add(key);
       }
       setStatus("ready");
-      setMessage("Terminal ready.");
+      setMessage(t((messages) => messages.terminal.ready));
       setHasSession(true);
       setReadyKey(key);
       if (renderedKeyRef.current !== key) {
@@ -351,7 +355,7 @@ export function useTerminalSession({
 
     openSession().catch((error) => {
       setStatus("error");
-      setMessage("Failed to start terminal session.");
+      setMessage(t((messages) => messages.terminal.failedStart));
       onDebug?.(buildErrorDebugEntry("terminal open error", error));
     });
   }, [
@@ -362,6 +366,7 @@ export function useTerminalSession({
     refreshTerminal,
     syncActiveBuffer,
     sessionResetCounter,
+    t,
   ]);
 
   useEffect(() => {

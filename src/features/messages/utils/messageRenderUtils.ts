@@ -22,6 +22,66 @@ export type MessageImage = {
   label: string;
 };
 
+export type ReasoningLabels = {
+  reasoning: string;
+};
+
+export type ToolSummaryLabels = {
+  command: string;
+  commandFallback: string;
+  searching: string;
+  searched: string;
+  web: string;
+  read: string;
+  image: string;
+  hook: string;
+  tool: string;
+  plan: string;
+  generatingPlan: string;
+  waitingFor: string;
+  waitedFor: string;
+  resuming: string;
+  resumed: string;
+  closing: string;
+  closed: string;
+  spawning: string;
+  spawned: string;
+  sendingTo: string;
+  sentTo: string;
+  subAgent: string;
+};
+
+export type ExploreKindLabels = Record<string, string>;
+
+const DEFAULT_REASONING_LABELS: ReasoningLabels = {
+  reasoning: "Reasoning",
+};
+
+const DEFAULT_TOOL_SUMMARY_LABELS: ToolSummaryLabels = {
+  command: "command",
+  commandFallback: "Command",
+  searching: "searching",
+  searched: "searched",
+  web: "the web",
+  read: "read",
+  image: "image",
+  hook: "hook",
+  tool: "tool",
+  plan: "Plan",
+  generatingPlan: "Generating plan...",
+  waitingFor: "waiting for",
+  waitedFor: "waited for",
+  resuming: "resuming",
+  resumed: "resumed",
+  closing: "closing",
+  closed: "closed",
+  spawning: "spawning",
+  spawned: "spawned",
+  sendingTo: "sending to",
+  sentTo: "sent to",
+  subAgent: "sub-agent",
+};
+
 export type ToolGroupItem = Extract<
   ConversationItem,
   { kind: "tool" | "reasoning" | "explore" | "userInput" }
@@ -96,25 +156,29 @@ function formatCollabAgentLabel(agent: {
   return agent.threadId;
 }
 
-function summarizeCollabLabel(title: string, status?: string) {
+function summarizeCollabLabel(
+  title: string,
+  status: string | undefined,
+  labels: ToolSummaryLabels,
+) {
   const tool = title.replace(/^collab:\s*/i, "").trim().toLowerCase();
   const tone = statusToneFromText(status);
   if (tool.includes("wait")) {
-    return tone === "processing" ? "waiting for" : "waited for";
+    return tone === "processing" ? labels.waitingFor : labels.waitedFor;
   }
   if (tool.includes("resume")) {
-    return tone === "processing" ? "resuming" : "resumed";
+    return tone === "processing" ? labels.resuming : labels.resumed;
   }
   if (tool.includes("close")) {
-    return tone === "processing" ? "closing" : "closed";
+    return tone === "processing" ? labels.closing : labels.closed;
   }
   if (tool.includes("spawn")) {
-    return tone === "processing" ? "spawning" : "spawned";
+    return tone === "processing" ? labels.spawning : labels.spawned;
   }
   if (tool.includes("send") || tool.includes("interaction")) {
-    return tone === "processing" ? "sending to" : "sent to";
+    return tone === "processing" ? labels.sendingTo : labels.sentTo;
   }
-  return "sub-agent";
+  return labels.subAgent;
 }
 
 function summarizeCollabReceiver(
@@ -157,6 +221,7 @@ function sanitizeReasoningTitle(title: string) {
 
 export function parseReasoning(
   item: Extract<ConversationItem, { kind: "reasoning" }>,
+  labels: ReasoningLabels = DEFAULT_REASONING_LABELS,
 ): ParsedReasoning {
   const summary = item.summary ?? "";
   const content = item.content ?? "";
@@ -171,7 +236,7 @@ export function parseReasoning(
     ? cleanTitle.length > 80
       ? `${cleanTitle.slice(0, 80)}…`
       : cleanTitle
-    : "Reasoning";
+    : labels.reasoning;
   const summaryLines = summary.split("\n");
   const contentLines = content.split("\n");
   const summaryBody =
@@ -339,12 +404,13 @@ export function cleanCommandText(commandText: string) {
 export function buildToolSummary(
   item: Extract<ConversationItem, { kind: "tool" }>,
   commandText: string,
+  labels: ToolSummaryLabels = DEFAULT_TOOL_SUMMARY_LABELS,
 ): ToolSummary {
   if (item.toolType === "commandExecution") {
     const cleanedCommand = cleanCommandText(commandText);
     return {
-      label: "command",
-      value: cleanedCommand || "Command",
+      label: labels.command,
+      value: cleanedCommand || labels.commandFallback,
       detail: "",
       output: item.output || "",
     };
@@ -352,23 +418,26 @@ export function buildToolSummary(
 
   if (item.toolType === "webSearch") {
     return {
-      label: statusToneFromText(item.status) === "processing" ? "searching" : "searched",
-      value: item.detail || "the web",
+      label:
+        statusToneFromText(item.status) === "processing"
+          ? labels.searching
+          : labels.searched,
+      value: item.detail || labels.web,
     };
   }
 
   if (item.toolType === "imageView") {
     const file = basename(item.detail || "");
     return {
-      label: "read",
-      value: file || "image",
+      label: labels.read,
+      value: file || labels.image,
     };
   }
 
   if (item.toolType === "hook") {
     return {
-      label: "hook",
-      value: item.title.replace(/^Hook:\s*/i, "").trim() || item.title || "hook",
+      label: labels.hook,
+      value: item.title.replace(/^Hook:\s*/i, "").trim() || item.title || labels.hook,
       detail: item.detail || "",
       output: item.output || "",
     };
@@ -376,9 +445,18 @@ export function buildToolSummary(
 
   if (item.toolType === "collabToolCall") {
     return {
-      label: summarizeCollabLabel(item.title, item.status),
+      label: summarizeCollabLabel(item.title, item.status, labels),
       value: summarizeCollabReceiver(item),
       detail: item.detail || "",
+      output: item.output || "",
+    };
+  }
+
+  if (item.toolType === "plan") {
+    return {
+      label: labels.tool,
+      value: labels.plan,
+      detail: item.detail === "Generating plan..." ? labels.generatingPlan : item.detail || "",
       output: item.output || "",
     };
   }
@@ -388,7 +466,10 @@ export function buildToolSummary(
     const args = parseToolArgs(item.detail);
     if (toolName.toLowerCase().includes("search")) {
       return {
-        label: statusToneFromText(item.status) === "processing" ? "searching" : "searched",
+        label:
+          statusToneFromText(item.status) === "processing"
+            ? labels.searching
+            : labels.searched,
         value:
           firstStringField(args, ["query", "pattern", "text"]) || item.detail,
       };
@@ -397,14 +478,14 @@ export function buildToolSummary(
       const targetPath =
         firstStringField(args, ["path", "file", "filename"]) || item.detail;
       return {
-        label: "read",
+        label: labels.read,
         value: basename(targetPath),
         detail: targetPath && targetPath !== basename(targetPath) ? targetPath : "",
       };
     }
     if (toolName) {
       return {
-        label: "tool",
+        label: labels.tool,
         value: toolName,
         detail: item.detail || "",
       };
@@ -412,7 +493,7 @@ export function buildToolSummary(
   }
 
   return {
-    label: "tool",
+    label: labels.tool,
     value: item.title || "",
     detail: item.detail || "",
     output: item.output || "",
@@ -569,6 +650,7 @@ export function scrollKeyForItems(items: ConversationItem[]) {
 
 export function exploreKindLabel(
   kind: Extract<ConversationItem, { kind: "explore" }>["entries"][number]["kind"],
+  labels: ExploreKindLabels = {},
 ) {
-  return kind[0].toUpperCase() + kind.slice(1);
+  return labels[kind] ?? kind[0].toUpperCase() + kind.slice(1);
 }

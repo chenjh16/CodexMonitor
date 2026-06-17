@@ -12,6 +12,7 @@ import {
   getKnownOpenAppIcon,
 } from "@app/utils/openAppIcons";
 import type { OpenAppDraft } from "@settings/components/settingsTypes";
+import { useTranslation } from "@/i18n";
 
 type SettingsOpenAppsSectionProps = {
   openAppDrafts: OpenAppDraft[];
@@ -40,10 +41,12 @@ export function SettingsOpenAppsSection({
   onAddOpenApp,
   onSelectOpenAppDefault,
 }: SettingsOpenAppsSectionProps) {
+  const { t } = useTranslation();
+
   return (
     <SettingsSection
-      title="Open in"
-      subtitle="Customize the Open in menu shown in the title bar and file previews."
+      title={t((messages) => messages.settings.openApps.title)}
+      subtitle={t((messages) => messages.settings.openApps.subtitle)}
     >
       <div className="settings-open-apps">
         {openAppDrafts.map((target, index) => {
@@ -55,12 +58,12 @@ export function SettingsOpenAppsSection({
             target.kind !== "command" || Boolean(target.command?.trim());
           const isComplete = labelValid && appNameValid && commandValid;
           const incompleteHint = !labelValid
-            ? "Label required"
+            ? t((messages) => messages.settings.openApps.labelRequired)
             : target.kind === "app"
-              ? "App name required"
+              ? t((messages) => messages.settings.openApps.appNameRequired)
               : target.kind === "command"
-                ? "Command required"
-                : "Complete required fields";
+                ? t((messages) => messages.settings.openApps.commandRequired)
+                : t((messages) => messages.settings.openApps.completeRequiredFields);
 
           return (
             <div
@@ -78,86 +81,115 @@ export function SettingsOpenAppsSection({
               </div>
               <div className="settings-open-app-fields">
                 <label className="settings-open-app-field settings-open-app-field--label">
-                  <span className="settings-visually-hidden">Label</span>
+                  <span className="settings-visually-hidden">
+                    {t((messages) => messages.settings.openApps.label)}
+                  </span>
                   <input
                     className="settings-input settings-input--compact settings-open-app-input settings-open-app-input--label"
                     value={target.label}
-                    placeholder="Label"
+                    placeholder={t((messages) => messages.settings.openApps.label)}
                     onChange={(event) =>
                       onOpenAppDraftChange(index, {
                         label: event.target.value,
                       })
                     }
                     onBlur={onCommitOpenApps}
-                    aria-label={`Open app label ${index + 1}`}
+                    aria-label={t(
+                      (messages) => messages.settings.openApps.openAppLabel,
+                      { index: index + 1 },
+                    )}
                     data-invalid={!labelValid || undefined}
                   />
                 </label>
                 <label className="settings-open-app-field settings-open-app-field--type">
-                  <span className="settings-visually-hidden">Type</span>
+                  <span className="settings-visually-hidden">
+                    {t((messages) => messages.settings.openApps.type)}
+                  </span>
                   <select
                     className="settings-select settings-select--compact settings-open-app-kind"
                     value={target.kind}
                     onChange={(event) =>
                       onOpenAppKindChange(index, event.target.value as OpenAppTarget["kind"])
                     }
-                    aria-label={`Open app type ${index + 1}`}
+                    aria-label={t(
+                      (messages) => messages.settings.openApps.openAppType,
+                      { index: index + 1 },
+                    )}
                   >
-                    <option value="app">App</option>
-                    <option value="command">Command</option>
+                    <option value="app">
+                      {t((messages) => messages.settings.openApps.app)}
+                    </option>
+                    <option value="command">
+                      {t((messages) => messages.settings.openApps.command)}
+                    </option>
                     <option value="finder">{fileManagerName()}</option>
                   </select>
                 </label>
                 {target.kind === "app" && (
                   <label className="settings-open-app-field settings-open-app-field--appname">
-                    <span className="settings-visually-hidden">App name</span>
+                    <span className="settings-visually-hidden">
+                      {t((messages) => messages.settings.openApps.appName)}
+                    </span>
                     <input
                       className="settings-input settings-input--compact settings-open-app-input settings-open-app-input--appname"
                       value={target.appName ?? ""}
-                      placeholder="App name"
+                      placeholder={t((messages) => messages.settings.openApps.appName)}
                       onChange={(event) =>
                         onOpenAppDraftChange(index, {
                           appName: event.target.value,
                         })
                       }
                       onBlur={onCommitOpenApps}
-                      aria-label={`Open app name ${index + 1}`}
+                      aria-label={t(
+                        (messages) => messages.settings.openApps.openAppName,
+                        { index: index + 1 },
+                      )}
                       data-invalid={!appNameValid || undefined}
                     />
                   </label>
                 )}
                 {target.kind === "command" && (
                   <label className="settings-open-app-field settings-open-app-field--command">
-                    <span className="settings-visually-hidden">Command</span>
+                    <span className="settings-visually-hidden">
+                      {t((messages) => messages.settings.openApps.command)}
+                    </span>
                     <input
                       className="settings-input settings-input--compact settings-open-app-input settings-open-app-input--command"
                       value={target.command ?? ""}
-                      placeholder="Command"
+                      placeholder={t((messages) => messages.settings.openApps.command)}
                       onChange={(event) =>
                         onOpenAppDraftChange(index, {
                           command: event.target.value,
                         })
                       }
                       onBlur={onCommitOpenApps}
-                      aria-label={`Open app command ${index + 1}`}
+                      aria-label={t(
+                        (messages) => messages.settings.openApps.openAppCommand,
+                        { index: index + 1 },
+                      )}
                       data-invalid={!commandValid || undefined}
                     />
                   </label>
                 )}
                 {target.kind !== "finder" && (
                   <label className="settings-open-app-field settings-open-app-field--args">
-                    <span className="settings-visually-hidden">Args</span>
+                    <span className="settings-visually-hidden">
+                      {t((messages) => messages.settings.openApps.args)}
+                    </span>
                     <input
                       className="settings-input settings-input--compact settings-open-app-input settings-open-app-input--args"
                       value={target.argsText}
-                      placeholder="Args"
+                      placeholder={t((messages) => messages.settings.openApps.args)}
                       onChange={(event) =>
                         onOpenAppDraftChange(index, {
                           argsText: event.target.value,
                         })
                       }
                       onBlur={onCommitOpenApps}
-                      aria-label={`Open app args ${index + 1}`}
+                      aria-label={t(
+                        (messages) => messages.settings.openApps.openAppArgs,
+                        { index: index + 1 },
+                      )}
                     />
                   </label>
                 )}
@@ -169,7 +201,7 @@ export function SettingsOpenAppsSection({
                     title={incompleteHint}
                     aria-label={incompleteHint}
                   >
-                    Incomplete
+                    {t((messages) => messages.settings.openApps.incomplete)}
                   </span>
                 )}
                 <label className="settings-open-app-default">
@@ -180,7 +212,7 @@ export function SettingsOpenAppsSection({
                     onChange={() => onSelectOpenAppDefault(target.id)}
                     disabled={!isComplete}
                   />
-                  Default
+                  {t((messages) => messages.settings.openApps.default)}
                 </label>
                 <div className="settings-open-app-order">
                   <button
@@ -188,7 +220,7 @@ export function SettingsOpenAppsSection({
                     className="ghost icon-button"
                     onClick={() => onMoveOpenApp(index, "up")}
                     disabled={index === 0}
-                    aria-label="Move up"
+                    aria-label={t((messages) => messages.settings.openApps.moveUp)}
                   >
                     <ChevronUp aria-hidden />
                   </button>
@@ -197,7 +229,7 @@ export function SettingsOpenAppsSection({
                     className="ghost icon-button"
                     onClick={() => onMoveOpenApp(index, "down")}
                     disabled={index === openAppDrafts.length - 1}
-                    aria-label="Move down"
+                    aria-label={t((messages) => messages.settings.openApps.moveDown)}
                   >
                     <ChevronDown aria-hidden />
                   </button>
@@ -207,8 +239,8 @@ export function SettingsOpenAppsSection({
                   className="ghost icon-button"
                   onClick={() => onDeleteOpenApp(index)}
                   disabled={openAppDrafts.length <= 1}
-                  aria-label="Remove app"
-                  title="Remove app"
+                  aria-label={t((messages) => messages.settings.openApps.removeApp)}
+                  title={t((messages) => messages.settings.openApps.removeApp)}
                 >
                   <Trash2 aria-hidden />
                 </button>
@@ -219,13 +251,13 @@ export function SettingsOpenAppsSection({
       </div>
       <div className="settings-open-app-footer">
         <button type="button" className="ghost" onClick={onAddOpenApp}>
-          Add app
+          {t((messages) => messages.settings.openApps.addApp)}
         </button>
         <div className="settings-help">
-          Commands receive the selected path as the final argument.{" "}
+          {t((messages) => messages.settings.openApps.helpPrefix)}{" "}
           {isMacPlatform()
-            ? "Apps open via `open -a` with optional args."
-            : "Apps run as an executable with optional args."}
+            ? t((messages) => messages.settings.openApps.macHelp)
+            : t((messages) => messages.settings.openApps.otherHelp)}
         </div>
       </div>
     </SettingsSection>

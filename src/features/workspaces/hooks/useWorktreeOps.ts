@@ -9,6 +9,7 @@ import {
   renameWorktree as renameWorktreeService,
   renameWorktreeUpstream as renameWorktreeUpstreamService,
 } from "../../../services/tauri";
+import { useTranslation } from "@/i18n";
 
 type UseWorktreeOpsOptions = {
   onDebug?: (entry: DebugEntry) => void;
@@ -21,6 +22,7 @@ export function useWorktreeOps({
   setWorkspaces,
   setActiveWorkspaceId,
 }: UseWorktreeOpsOptions) {
+  const { t } = useTranslation();
   const [deletingWorktreeIds, setDeletingWorktreeIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -93,7 +95,7 @@ export function useWorktreeOps({
       }
       const trimmedFolder = copiesFolder.trim();
       if (!trimmedFolder) {
-        throw new Error("Copies folder is required.");
+        throw new Error(t((messages) => messages.workspaceErrors.copiesFolderRequired));
       }
       onDebug?.({
         id: `${Date.now()}-client-add-clone`,
@@ -128,7 +130,7 @@ export function useWorktreeOps({
         throw error;
       }
     },
-    [onDebug, setActiveWorkspaceId, setWorkspaces],
+    [onDebug, setActiveWorkspaceId, setWorkspaces, t],
   );
 
   const removeWorktree = useCallback(

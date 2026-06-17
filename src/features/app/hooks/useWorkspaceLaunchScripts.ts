@@ -11,8 +11,8 @@ import { pushErrorToast } from "../../../services/toasts";
 import {
   DEFAULT_LAUNCH_SCRIPT_ICON,
   coerceLaunchScriptIconId,
-  getLaunchScriptIconLabel,
 } from "../utils/launchScriptIcons";
+import { useTranslation } from "@/i18n";
 
 type PendingLaunch = {
   workspaceId: string;
@@ -61,14 +61,6 @@ export type WorkspaceLaunchScriptsState = {
   onCreateNew: () => Promise<void>;
 };
 
-function buildLaunchTitle(entry: LaunchScriptEntry) {
-  const label = entry.label?.trim();
-  if (label) {
-    return `Launch: ${label}`;
-  }
-  return `Launch: ${getLaunchScriptIconLabel(entry.icon)}`;
-}
-
 export function useWorkspaceLaunchScripts({
   activeWorkspace,
   updateWorkspaceSettings,
@@ -78,6 +70,7 @@ export function useWorkspaceLaunchScripts({
   terminalState,
   activeTerminalId,
 }: UseWorkspaceLaunchScriptsOptions): WorkspaceLaunchScriptsState {
+  const { t } = useTranslation();
   const [editorOpenId, setEditorOpenId] = useState<string | null>(null);
   const [draftScript, setDraftScript] = useState("");
   const [draftIcon, setDraftIcon] = useState<LaunchScriptIconId>(DEFAULT_LAUNCH_SCRIPT_ICON);
@@ -180,7 +173,7 @@ export function useWorkspaceLaunchScripts({
     }
     const trimmed = newDraftScript.trim();
     if (!trimmed) {
-      setNewError("Script cannot be empty.");
+      setNewError(t((messages) => messages.launchScripts.scriptEmpty));
       return;
     }
     setIsSaving(true);
@@ -211,6 +204,7 @@ export function useWorkspaceLaunchScripts({
     newDraftIcon,
     newDraftLabel,
     newDraftScript,
+    t,
     updateWorkspaceSettings,
   ]);
 
@@ -220,8 +214,9 @@ export function useWorkspaceLaunchScripts({
     }
     const trimmed = draftScript.trim();
     if (!trimmed) {
-      setError("Script cannot be empty.");
-      setErrorById((prev) => ({ ...prev, [editorOpenId]: "Script cannot be empty." }));
+      const message = t((messages) => messages.launchScripts.scriptEmpty);
+      setError(message);
+      setErrorById((prev) => ({ ...prev, [editorOpenId]: message }));
       return;
     }
     setIsSaving(true);
@@ -258,8 +253,23 @@ export function useWorkspaceLaunchScripts({
     draftScript,
     editorOpenId,
     launchScripts,
+    t,
     updateWorkspaceSettings,
   ]);
+
+  const buildLaunchTitle = useCallback(
+    (entry: LaunchScriptEntry) => {
+      const customLabel = entry.label?.trim();
+      const label =
+        customLabel ||
+        t(
+          (messages) =>
+            messages.launchScripts.iconLabels[coerceLaunchScriptIconId(entry.icon)],
+        );
+      return t((messages) => messages.launchScripts.terminalTitle, { label });
+    },
+    [t],
+  );
 
   const onDeleteScript = useCallback(async () => {
     if (!activeWorkspace || !editorOpenId) {
@@ -316,6 +326,7 @@ export function useWorkspaceLaunchScripts({
     },
     [
       activeWorkspace,
+      buildLaunchTitle,
       ensureLaunchTerminal,
       launchScripts,
       onOpenEditor,
@@ -344,12 +355,12 @@ export function useWorkspaceLaunchScripts({
         setError(message);
         setErrorById((prev) => ({ ...prev, [pending.entryId]: message }));
         pushErrorToast({
-          title: "Launch script error",
+          title: t((messages) => messages.launchScripts.errorTitle),
           message,
         });
       },
     );
-  }, [activeTerminalId, activeWorkspace?.id, terminalState?.readyKey]);
+  }, [activeTerminalId, activeWorkspace?.id, t, terminalState?.readyKey]);
 
   return {
     launchScripts,

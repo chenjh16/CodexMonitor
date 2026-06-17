@@ -34,6 +34,7 @@ import { WorkspaceHomeGitInitBanner } from "./WorkspaceHomeGitInitBanner";
 import { buildIconPath } from "./workspaceHomeHelpers";
 import { useWorkspaceHomeSuggestionsStyle } from "../hooks/useWorkspaceHomeSuggestionsStyle";
 import type { ThreadStatusById } from "../../../utils/threadStatus";
+import { useTranslation } from "@/i18n";
 
 type WorkspaceHomeProps = {
   workspace: WorkspaceInfo;
@@ -160,6 +161,7 @@ export function WorkspaceHome({
   onAgentMdRefresh,
   onAgentMdSave,
 }: WorkspaceHomeProps) {
+  const { t } = useTranslation();
   const [showIcon, setShowIcon] = useState(true);
   const [selectionStart, setSelectionStart] = useState<number | null>(null);
   const iconPath = useMemo(() => buildIconPath(workspace.path), [workspace.path]);
@@ -329,21 +331,23 @@ export function WorkspaceHome({
   };
 
   const agentMdStatus = agentMdLoading
-    ? "Loading…"
+    ? t((messages) => messages.workspaceHome.agentsMd.loading)
     : agentMdSaving
-      ? "Saving…"
+      ? t((messages) => messages.workspaceHome.agentsMd.saving)
       : agentMdExists
         ? ""
-        : "Not found";
+        : t((messages) => messages.workspaceHome.agentsMd.notFound);
   const agentMdMetaParts: string[] = [];
   if (agentMdStatus) {
     agentMdMetaParts.push(agentMdStatus);
   }
   if (agentMdTruncated) {
-    agentMdMetaParts.push("Truncated");
+    agentMdMetaParts.push(t((messages) => messages.workspaceHome.agentsMd.truncated));
   }
   const agentMdMeta = agentMdMetaParts.join(" · ");
-  const agentMdSaveLabel = agentMdExists ? "Save" : "Create";
+  const agentMdSaveLabel = agentMdExists
+    ? t((messages) => messages.workspaceHome.agentsMd.save)
+    : t((messages) => messages.workspaceHome.agentsMd.create);
   const agentMdSaveDisabled = agentMdLoading || agentMdSaving || !agentMdDirty;
   const agentMdRefreshDisabled = agentMdLoading || agentMdSaving;
 
@@ -376,7 +380,7 @@ export function WorkspaceHome({
           <ComposerInput
             text={prompt}
             disabled={isSubmitting}
-            sendLabel="Send"
+            sendLabel={t((messages) => messages.workspaceHome.send)}
             canStop={false}
             canSend={prompt.trim().length > 0 || activeImages.length > 0}
             isProcessing={isSubmitting}
@@ -440,7 +444,7 @@ export function WorkspaceHome({
       <div className="workspace-home-agent">
         {agentMdTruncated && (
           <div className="workspace-home-agent-warning">
-            Showing the first part of a large file.
+            {t((messages) => messages.workspaceHome.agentsMd.truncatedWarning)}
           </div>
         )}
         <FileEditorCard
@@ -448,11 +452,12 @@ export function WorkspaceHome({
           meta={agentMdMeta}
           error={agentMdError}
           value={agentMdContent}
-          placeholder="Add workspace instructions for the agent…"
+          placeholder={t((messages) => messages.workspaceHome.agentsMd.placeholder)}
           disabled={agentMdLoading}
           refreshDisabled={agentMdRefreshDisabled}
           saveDisabled={agentMdSaveDisabled}
           saveLabel={agentMdSaveLabel}
+          saveAction={agentMdExists ? "save" : "create"}
           onChange={onAgentMdChange}
           onRefresh={onAgentMdRefresh}
           onSave={onAgentMdSave}

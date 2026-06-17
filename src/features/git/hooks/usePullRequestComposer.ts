@@ -11,6 +11,7 @@ import type {
 import type { GitDiffSource, GitPanelMode } from "../types";
 import { buildPullRequestDraft } from "../../../utils/pullRequestPrompt";
 import { parsePullRequestReviewCommand } from "../utils/pullRequestReviewCommands";
+import { useTranslation } from "@/i18n";
 
 const KNOWN_SLASH_COMMAND_REGEX = /^\/(?:apps|fast|fork|mcp|new|resume|status)\b/i;
 
@@ -77,6 +78,7 @@ export function usePullRequestComposer({
   clearActiveImages,
   handleSend,
 }: UsePullRequestComposerOptions) {
+  const { t } = useTranslation();
   const isPullRequestComposer = useMemo(
     () =>
       Boolean(selectedPullRequest) &&
@@ -214,8 +216,8 @@ export function usePullRequestComposer({
       return [
         {
           id: "commit-review",
-          label: "Review Commit",
-          title: `Review commit ${shortSha}`,
+          label: t((messages) => messages.git.reviewCommit),
+          title: t((messages) => messages.git.reviewCommitTitle, { sha: shortSha }),
           onSelect: async () => {
             await startReview(reviewCommand);
           },
@@ -235,9 +237,12 @@ export function usePullRequestComposer({
     selectedCommit,
     selectedPullRequest,
     startReview,
+    t,
   ]);
 
-  const composerSendLabel = isPullRequestComposer ? "Ask PR" : undefined;
+  const composerSendLabel = isPullRequestComposer
+    ? t((messages) => messages.git.askPr)
+    : undefined;
   const handleComposerSend = isPullRequestComposer
     ? handleSendPullRequestQuestion
     : handleSend;

@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export type DragDropPayload = {
@@ -21,6 +22,9 @@ let listenPromise: Promise<() => void> | null = null;
 const listeners = new Set<Listener>();
 
 function start(options?: SubscriptionOptions) {
+  if (!isTauri()) {
+    return;
+  }
   if (unlisten || listenPromise) {
     return;
   }

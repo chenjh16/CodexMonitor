@@ -1,5 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "@/i18n";
 import { setTrayRecentThreads } from "@services/tauri";
 import type { ThreadSummary, TrayRecentThreadEntry, WorkspaceInfo } from "../../../types";
 
@@ -19,18 +20,29 @@ type CandidateThread = {
   updatedAt: number;
 };
 
+type TrayRecentThreadLabels = {
+  workspace: string;
+  untitledThread: string;
+};
+
+const DEFAULT_TRAY_RECENT_THREAD_LABELS: TrayRecentThreadLabels = {
+  workspace: "Workspace",
+  untitledThread: "Untitled thread",
+};
+
 function buildCandidateThreads(
   workspaces: WorkspaceInfo[],
   threadsByWorkspace: Record<string, ThreadSummary[]>,
   isSubagentThread: (workspaceId: string, threadId: string) => boolean,
+  labels: TrayRecentThreadLabels = DEFAULT_TRAY_RECENT_THREAD_LABELS,
 ): CandidateThread[] {
   const workspaceLabelById = new Map(
-    workspaces.map((workspace) => [workspace.id, workspace.name.trim() || "Workspace"] as const),
+    workspaces.map((workspace) => [workspace.id, workspace.name.trim() || labels.workspace] as const),
   );
   const candidates: CandidateThread[] = [];
 
   Object.entries(threadsByWorkspace).forEach(([workspaceId, threads]) => {
-    const workspaceLabel = workspaceLabelById.get(workspaceId) ?? "Workspace";
+    const workspaceLabel = workspaceLabelById.get(workspaceId) ?? labels.workspace;
     threads.forEach((thread) => {
       const threadId = String(thread.id ?? "").trim();
       if (!threadId || isSubagentThread(workspaceId, threadId)) {
@@ -40,7 +52,7 @@ function buildCandidateThreads(
         workspaceId,
         workspaceLabel,
         threadId,
-        threadLabel: thread.name?.trim() || "Untitled thread",
+        threadLabel: thread.name?.trim() || labels.untitledThread,
         updatedAt: Number(thread.updatedAt ?? 0),
       });
     });
@@ -61,8 +73,14 @@ export function buildTrayRecentThreadEntries(
   workspaces: WorkspaceInfo[],
   threadsByWorkspace: Record<string, ThreadSummary[]>,
   isSubagentThread: (workspaceId: string, threadId: string) => boolean,
+  labels: TrayRecentThreadLabels = DEFAULT_TRAY_RECENT_THREAD_LABELS,
 ): TrayRecentThreadEntry[] {
-  const candidates = buildCandidateThreads(workspaces, threadsByWorkspace, isSubagentThread);
+  const candidates = buildCandidateThreads(
+    workspaces,
+    threadsByWorkspace,
+    isSubagentThread,
+    labels,
+  );
 
   return candidates.map((candidate) => ({
     workspaceId: candidate.workspaceId,
@@ -78,10 +96,24 @@ export function useTrayRecentThreads({
   threadsByWorkspace,
   isSubagentThread,
 }: UseTrayRecentThreadsParams) {
+  const { t } = useTranslation();
+  const labels = useMemo(
+    () => ({
+      workspace: t((messages) => messages.workspaceHome.fallbackWorkspace),
+      untitledThread: t((messages) => messages.threads.untitled),
+    }),
+    [t],
+  );
   const entries = useMemo(
     // Tauri derives the top-3 recents and workspace submenus from the full visible tray thread set.
-    () => buildTrayRecentThreadEntries(workspaces, threadsByWorkspace, isSubagentThread),
-    [isSubagentThread, threadsByWorkspace, workspaces],
+    () =>
+      buildTrayRecentThreadEntries(
+        workspaces,
+        threadsByWorkspace,
+        isSubagentThread,
+        labels,
+      ),
+    [isSubagentThread, labels, threadsByWorkspace, workspaces],
   );
   const serializedEntries = useMemo(() => JSON.stringify(entries), [entries]);
   const syncEntries = useMemo(() => entries, [serializedEntries]);

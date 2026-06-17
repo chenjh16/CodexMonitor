@@ -782,6 +782,37 @@
   outline-offset: -2px;
 }
 
+.settings-language-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-self: stretch;
+  width: min(100%, 460px);
+}
+
+.settings-language-segmented::before {
+  width: calc((100% - 16px) / 3);
+}
+
+.settings-language-segmented.is-third-active::before {
+  transform: translateX(calc((100% + 4px) * 2));
+}
+
+.settings-language-option {
+  min-width: 0;
+  border: 0;
+}
+
+.settings-language-option .settings-segmented-option-label {
+  min-height: 30px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.settings-language-option:focus-visible .settings-segmented-option-label {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
 .settings-section-title {
   font-size: 15px;
   font-weight: 600;

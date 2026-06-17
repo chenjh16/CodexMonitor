@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import type { GitHubPullRequest, GitHubPullRequestComment } from "../../../types";
+import { useTranslation } from "@/i18n";
 import { formatRelativeTime } from "../../../utils/time";
 import { Markdown } from "../../messages/components/Markdown";
 import type { DiffStats } from "./GitDiffViewer.types";
@@ -27,6 +28,7 @@ export const PullRequestSummary = memo(function PullRequestSummary({
   pullRequestCommentsError,
   onCheckoutPullRequest,
 }: PullRequestSummaryProps) {
+  const { t } = useTranslation();
   const prUpdatedLabel = pullRequest.updatedAt
     ? formatRelativeTime(new Date(pullRequest.updatedAt).getTime())
     : null;
@@ -59,7 +61,10 @@ export const PullRequestSummary = memo(function PullRequestSummary({
   }, [pullRequest.number]);
 
   return (
-    <section className="diff-viewer-pr" aria-label="Pull request summary">
+    <section
+      className="diff-viewer-pr"
+      aria-label={t((messages) => messages.git.diff.pullRequestSummary)}
+    >
       <div className="diff-viewer-pr-header">
         <div className="diff-viewer-pr-header-row">
           <div className="diff-viewer-pr-title">
@@ -74,7 +79,7 @@ export const PullRequestSummary = memo(function PullRequestSummary({
                 type="button"
                 className="ghost diff-viewer-pr-jump"
                 onClick={onJumpToFirstFile}
-                aria-label="Jump to first file"
+                aria-label={t((messages) => messages.git.diff.jumpToFirstFile)}
               >
                 <span className="diff-viewer-pr-jump-add">
                   +{diffStats.additions}
@@ -89,7 +94,9 @@ export const PullRequestSummary = memo(function PullRequestSummary({
               <button
                 type="button"
                 className="ghost diff-viewer-pr-checkout"
-                aria-label={`Checkout PR #${pullRequest.number} branch`}
+                aria-label={t((messages) => messages.git.diff.checkoutPrBranch, {
+                  number: pullRequest.number,
+                })}
                 disabled={isCheckingOut}
                 onClick={() => {
                   setIsCheckingOut(true);
@@ -98,7 +105,9 @@ export const PullRequestSummary = memo(function PullRequestSummary({
                   });
                 }}
               >
-                {isCheckingOut ? "Checking out..." : "Checkout Branch"}
+                {isCheckingOut
+                  ? t((messages) => messages.git.diff.checkingOut)
+                  : t((messages) => messages.git.diff.checkoutBranch)}
               </button>
             ) : null}
           </div>
@@ -116,7 +125,9 @@ export const PullRequestSummary = memo(function PullRequestSummary({
             {pullRequest.baseRefName} ← {pullRequest.headRefName}
           </span>
           {pullRequest.isDraft && (
-            <span className="diff-viewer-pr-pill">Draft</span>
+            <span className="diff-viewer-pr-pill">
+              {t((messages) => messages.git.diff.draft)}
+            </span>
           )}
         </div>
       </div>
@@ -127,15 +138,23 @@ export const PullRequestSummary = memo(function PullRequestSummary({
             className="diff-viewer-pr-markdown markdown"
           />
         ) : (
-          <div className="diff-viewer-pr-empty">No description provided.</div>
+          <div className="diff-viewer-pr-empty">
+            {t((messages) => messages.git.diff.noDescriptionProvided)}
+          </div>
         )}
       </div>
       <div className="diff-viewer-pr-timeline">
         <div className="diff-viewer-pr-timeline-header">
-          <span className="diff-viewer-pr-timeline-title">Activity</span>
+          <span className="diff-viewer-pr-timeline-title">
+            {t((messages) => messages.git.diff.activity)}
+          </span>
           <span className="diff-viewer-pr-timeline-count">
-            {sortedComments.length} comment
-            {sortedComments.length === 1 ? "" : "s"}
+            {sortedComments.length}{" "}
+            {t(
+              sortedComments.length === 1
+                ? (messages) => messages.git.diff.commentOne
+                : (messages) => messages.git.diff.commentOther,
+            )}
           </span>
           {hiddenCommentCount > 0 && (
             <button
@@ -143,7 +162,7 @@ export const PullRequestSummary = memo(function PullRequestSummary({
               className="ghost diff-viewer-pr-timeline-button"
               onClick={() => setIsTimelineExpanded(true)}
             >
-              Show all
+              {t((messages) => messages.git.diff.showAll)}
             </button>
           )}
           {isTimelineExpanded &&
@@ -153,14 +172,14 @@ export const PullRequestSummary = memo(function PullRequestSummary({
                 className="ghost diff-viewer-pr-timeline-button"
                 onClick={() => setIsTimelineExpanded(false)}
               >
-                Collapse
+                {t((messages) => messages.git.diff.collapse)}
               </button>
             )}
         </div>
         <div className="diff-viewer-pr-timeline-list">
           {pullRequestCommentsLoading && (
             <div className="diff-viewer-pr-timeline-state">
-              Loading comments…
+              {t((messages) => messages.git.diff.loadingComments)}
             </div>
           )}
           {pullRequestCommentsError && (
@@ -172,13 +191,17 @@ export const PullRequestSummary = memo(function PullRequestSummary({
             !pullRequestCommentsError &&
             !sortedComments.length && (
               <div className="diff-viewer-pr-timeline-state">
-                No comments yet.
+                {t((messages) => messages.git.diff.noCommentsYet)}
               </div>
             )}
           {hiddenCommentCount > 0 && !isTimelineExpanded && (
             <div className="diff-viewer-pr-timeline-divider">
-              {hiddenCommentCount} earlier comment
-              {hiddenCommentCount === 1 ? "" : "s"}
+              {t(
+                hiddenCommentCount === 1
+                  ? (messages) => messages.git.diff.earlierCommentOne
+                  : (messages) => messages.git.diff.earlierCommentOther,
+                { count: hiddenCommentCount },
+              )}
             </div>
           )}
           {visibleComments.map((comment) => {
@@ -204,7 +227,7 @@ export const PullRequestSummary = memo(function PullRequestSummary({
                     />
                   ) : (
                     <div className="diff-viewer-pr-timeline-text">
-                      No comment body.
+                      {t((messages) => messages.git.diff.noCommentBody)}
                     </div>
                   )}
                 </div>

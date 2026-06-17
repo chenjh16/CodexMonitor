@@ -8,6 +8,7 @@ import Upload from "lucide-react/dist/esm/icons/upload";
 import X from "lucide-react/dist/esm/icons/x";
 import { MagicSparkleIcon } from "../../shared/components/MagicSparkleIcon";
 import { formatRelativeTime } from "../../../utils/time";
+import { useTranslation } from "@/i18n";
 import {
   getStatusClass,
   getStatusSymbol,
@@ -44,6 +45,7 @@ export function CommitButton({
   commitLoading,
   onCommit,
 }: CommitButtonProps) {
+  const { t } = useTranslation();
   const hasMessage = commitMessage.trim().length > 0;
   const hasChanges = hasStagedFiles || hasUnstagedFiles;
   const canCommit = hasMessage && hasChanges && !commitLoading;
@@ -63,12 +65,12 @@ export function CommitButton({
         disabled={!canCommit}
         title={
           !hasMessage
-            ? "Enter a commit message"
+            ? t((messages) => messages.git.diff.enterCommitMessage)
             : !hasChanges
-              ? "No changes to commit"
+              ? t((messages) => messages.git.diff.noChangesToCommit)
               : hasStagedFiles
-                ? "Commit staged changes"
-                : "Commit all unstaged changes"
+                ? t((messages) => messages.git.diff.commitStagedChanges)
+                : t((messages) => messages.git.diff.commitAllUnstagedChanges)
         }
       >
         {commitLoading ? (
@@ -88,7 +90,11 @@ export function CommitButton({
             <path d="M20 6 9 17l-5-5" />
           </svg>
         )}
-        <span>{commitLoading ? "Committing..." : "Commit"}</span>
+        <span>
+          {commitLoading
+            ? t((messages) => messages.git.diff.committing)
+            : t((messages) => messages.git.diff.commit)}
+        </span>
       </button>
     </div>
   );
@@ -107,6 +113,7 @@ export function SidebarError({
   action,
   onDismiss,
 }: SidebarErrorProps) {
+  const { t } = useTranslation();
   return (
     <div className={`sidebar-error sidebar-error-${variant}`}>
       <div className="sidebar-error-body">
@@ -129,8 +136,8 @@ export function SidebarError({
         type="button"
         className="ghost icon-button sidebar-error-dismiss"
         onClick={onDismiss}
-        aria-label="Dismiss error"
-        title="Dismiss error"
+        aria-label={t((messages) => messages.git.diff.dismissError)}
+        title={t((messages) => messages.git.diff.dismissError)}
       >
         <X size={12} aria-hidden />
       </button>
@@ -163,6 +170,7 @@ function DiffFileRow({
   onUnstageFile,
   onDiscardFile,
 }: DiffFileRowProps) {
+  const { t } = useTranslation();
   const { name, dir } = splitPath(file.path);
   const { base, extension } = splitNameAndExtension(name);
   const statusSymbol = getStatusSymbol(file.status);
@@ -203,7 +211,11 @@ function DiffFileRow({
           <span className="diff-sep">/</span>
           <span className="diff-del">-{file.deletions}</span>
         </span>
-        <div className="diff-row-actions" role="group" aria-label="File actions">
+        <div
+          className="diff-row-actions"
+          role="group"
+          aria-label={t((messages) => messages.git.diff.fileActions)}
+        >
           {showStage && (
             <button
               type="button"
@@ -212,9 +224,9 @@ function DiffFileRow({
                 event.stopPropagation();
                 void onStageFile?.(file.path);
               }}
-              data-tooltip="Stage Changes"
+              data-tooltip={t((messages) => messages.git.diff.stageChanges)}
               data-tooltip-align="end"
-              aria-label="Stage file"
+              aria-label={t((messages) => messages.git.diff.stageFile)}
             >
               <Plus size={12} aria-hidden />
             </button>
@@ -227,9 +239,9 @@ function DiffFileRow({
                 event.stopPropagation();
                 void onUnstageFile?.(file.path);
               }}
-              data-tooltip="Unstage Changes"
+              data-tooltip={t((messages) => messages.git.diff.unstageChanges)}
               data-tooltip-align="end"
-              aria-label="Unstage file"
+              aria-label={t((messages) => messages.git.diff.unstageFile)}
             >
               <Minus size={12} aria-hidden />
             </button>
@@ -242,9 +254,9 @@ function DiffFileRow({
                 event.stopPropagation();
                 void onDiscardFile?.(file.path);
               }}
-              data-tooltip="Discard Changes"
+              data-tooltip={t((messages) => messages.git.diff.discardChanges)}
               data-tooltip-align="end"
-              aria-label="Discard changes"
+              aria-label={t((messages) => messages.git.diff.discardChangesAria)}
             >
               <RotateCcw size={12} aria-hidden />
             </button>
@@ -306,6 +318,7 @@ export function DiffSection({
   onFileClick,
   onShowFileMenu,
 }: DiffSectionProps) {
+  const { t } = useTranslation();
   const filePaths = files.map((file) => file.path);
   const canStageAll =
     section === "unstaged" &&
@@ -330,7 +343,11 @@ export function DiffSection({
           <span className="diff-section-count">{files.length}</span>
         </div>
         {showSectionActions && (
-          <div className="diff-section-actions" role="group" aria-label={`${title} actions`}>
+          <div
+            className="diff-section-actions"
+            role="group"
+            aria-label={t((messages) => messages.git.diff.sectionActions, { title })}
+          >
             {canApplyWorktree && (
               <button
                 type="button"
@@ -339,9 +356,11 @@ export function DiffSection({
                   void onApplyWorktreeChanges?.();
                 }}
                 disabled={worktreeApplyLoading || worktreeApplySuccess}
-                data-tooltip={worktreeApplyTitle ?? "Apply changes to parent workspace"}
+                data-tooltip={
+                  worktreeApplyTitle ?? t((messages) => messages.git.diff.applyToParent)
+                }
                 data-tooltip-align="end"
-                aria-label="Apply worktree changes"
+                aria-label={t((messages) => messages.git.diff.applyWorktreeChanges)}
               >
                 <WorktreeApplyIcon success={worktreeApplySuccess} />
               </button>
@@ -353,9 +372,9 @@ export function DiffSection({
                 onClick={() => {
                   void onReviewUncommittedChanges?.();
                 }}
-                data-tooltip="Review Uncommitted Changes"
+                data-tooltip={t((messages) => messages.git.diff.reviewUncommittedChanges)}
                 data-tooltip-align="end"
-                aria-label="Review uncommitted changes"
+                aria-label={t((messages) => messages.git.diff.reviewUncommittedAria)}
               >
                 <MagicSparkleIcon size={12} />
               </button>
@@ -375,9 +394,9 @@ export function DiffSection({
                     }
                   })();
                 }}
-                data-tooltip="Stage All Changes"
+                data-tooltip={t((messages) => messages.git.diff.stageAllChanges)}
                 data-tooltip-align="end"
-                aria-label="Stage all changes"
+                aria-label={t((messages) => messages.git.diff.stageAllAria)}
               >
                 <Plus size={12} aria-hidden />
               </button>
@@ -393,9 +412,9 @@ export function DiffSection({
                     }
                   })();
                 }}
-                data-tooltip="Unstage All Changes"
+                data-tooltip={t((messages) => messages.git.diff.unstageAllChanges)}
                 data-tooltip-align="end"
-                aria-label="Unstage all changes"
+                aria-label={t((messages) => messages.git.diff.unstageAllAria)}
               >
                 <Minus size={12} aria-hidden />
               </button>
@@ -407,9 +426,9 @@ export function DiffSection({
                 onClick={() => {
                   void onDiscardFiles?.(filePaths);
                 }}
-                data-tooltip="Discard All Changes"
+                data-tooltip={t((messages) => messages.git.diff.discardAllChanges)}
                 data-tooltip-align="end"
-                aria-label="Discard all changes"
+                aria-label={t((messages) => messages.git.diff.discardAllAria)}
               >
                 <RotateCcw size={12} aria-hidden />
               </button>
@@ -457,6 +476,7 @@ export function GitLogEntryRow({
   onSelect,
   onContextMenu,
 }: GitLogEntryRowProps) {
+  const { t } = useTranslation();
   return (
     <div
       className={`git-log-entry ${compact ? "git-log-entry-compact" : ""} ${isSelected ? "active" : ""}`}
@@ -471,11 +491,15 @@ export function GitLogEntryRow({
         }
       }}
     >
-      <div className="git-log-summary">{entry.summary || "No message"}</div>
+      <div className="git-log-summary">
+        {entry.summary || t((messages) => messages.git.diff.noMessage)}
+      </div>
       <div className="git-log-meta">
         <span className="git-log-sha">{entry.sha.slice(0, 7)}</span>
         <span className="git-log-sep">·</span>
-        <span className="git-log-author">{entry.author || "Unknown"}</span>
+        <span className="git-log-author">
+          {entry.author || t((messages) => messages.git.diff.unknown)}
+        </span>
         <span className="git-log-sep">·</span>
         <span className="git-log-date">{formatRelativeTime(entry.timestamp * 1000)}</span>
       </div>

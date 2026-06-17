@@ -44,6 +44,7 @@ import { ComposerMetaBar } from "./ComposerMetaBar";
 import { ComposerQueue } from "./ComposerQueue";
 import { isMacPlatform } from "../../../utils/platformPaths";
 import type { CodexArgsOption } from "../../threads/utils/codexArgsProfiles";
+import { useTranslation } from "@/i18n";
 
 type ComposerProps = {
   onSend: (
@@ -194,7 +195,7 @@ export const Composer = memo(function Composer({
   queuePausedReason = null,
   onEditQueued,
   onDeleteQueued,
-  sendLabel = "Send",
+  sendLabel,
   draftText = "",
   onDraftChange,
   historyKey = null,
@@ -244,6 +245,7 @@ export const Composer = memo(function Composer({
   onFileAutocompleteActiveChange,
   contextActions = [],
 }: ComposerProps) {
+  const { t } = useTranslation();
   const [text, setText] = useState(draftText);
   const [selectionStart, setSelectionStart] = useState<number | null>(null);
   const [appMentionBindings, setAppMentionBindings] = useState<AppMentionBinding[]>([]);
@@ -266,11 +268,12 @@ export const Composer = memo(function Composer({
   const oppositeSubmitIntent: ComposerSendIntent = isProcessing
     ? oppositeFollowUpIntent
     : "default";
+  const baseSendLabel = sendLabel ?? t((messages) => messages.composer.send);
   const effectiveSendLabel = isProcessing
     ? effectiveFollowUpBehavior === "steer"
-      ? "Steer"
-      : "Queue"
-    : sendLabel;
+      ? t((messages) => messages.composer.steer)
+      : t((messages) => messages.composer.queue)
+    : baseSendLabel;
   const {
     expandFenceOnSpace,
     expandFenceOnEnter,
@@ -584,25 +587,36 @@ export const Composer = memo(function Composer({
       />
       {isProcessing && composerFollowUpHintEnabled && (
         <div className="composer-followup-hint" role="status" aria-live="polite">
-          <div className="composer-followup-title">Follow-up behavior</div>
+          <div className="composer-followup-title">
+            {t((messages) => messages.composer.followUpTitle)}
+          </div>
           <div className="composer-followup-copy">
             {oppositeFallsBackToQueue ? (
-              <>
-                Default: Queue (Steer unavailable). Both Enter and {followUpShortcutLabel} will
-                queue this message.
-              </>
+              t((messages) => messages.composer.followUpQueueUnavailable, {
+                shortcut: followUpShortcutLabel,
+              })
             ) : (
-              <>
-                Default: {effectiveFollowUpBehavior === "steer" ? "Steer" : "Queue"}. Press{" "}
-                {followUpShortcutLabel} to{" "}
-                {oppositeFollowUpIntent === "steer" ? "steer" : "queue"} this message.
-              </>
+              t((messages) => messages.composer.followUpDefault, {
+                mode:
+                  effectiveFollowUpBehavior === "steer"
+                    ? t((messages) => messages.composer.steer)
+                    : t((messages) => messages.composer.queue),
+                shortcut: followUpShortcutLabel,
+                opposite:
+                  oppositeFollowUpIntent === "steer"
+                    ? t((messages) => messages.composer.steerVerb)
+                    : t((messages) => messages.composer.queueVerb),
+              })
             )}
           </div>
         </div>
       )}
       {contextActions.length > 0 ? (
-        <div className="composer-context-actions" role="toolbar" aria-label="Review tools">
+        <div
+          className="composer-context-actions"
+          role="toolbar"
+          aria-label={t((messages) => messages.composer.reviewTools)}
+        >
           {contextActions.map((action) => (
             <button
               key={action.id}

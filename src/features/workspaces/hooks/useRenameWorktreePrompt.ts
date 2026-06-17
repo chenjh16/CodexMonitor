@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WorkspaceInfo } from "../../../types";
+import { useTranslation } from "@/i18n";
 
 type RenamePromptState = {
   workspaceId: string;
@@ -36,6 +37,7 @@ export function useRenameWorktreePrompt({
   renameWorktreeUpstream,
   onRenameSuccess,
 }: UseRenameWorktreePromptOptions) {
+  const { t } = useTranslation();
   const [renamePrompt, setRenamePrompt] = useState<RenamePromptState | null>(
     null,
   );
@@ -137,7 +139,7 @@ export function useRenameWorktreePrompt({
         prev
           ? {
               ...prev,
-              error: "Branch name is required.",
+              error: t((messages) => messages.workspaceErrors.branchNameRequired),
               isSubmitting: false,
             }
           : prev,
@@ -162,9 +164,13 @@ export function useRenameWorktreePrompt({
         });
       }
       if (actualName !== trimmed) {
-        setNoticeMessage(`Branch already exists. Renamed to "${actualName}".`);
+        setNoticeMessage(
+          t((messages) => messages.workspaceErrors.branchAlreadyRenamed, {
+            name: actualName,
+          }),
+        );
       } else {
-        setNoticeMessage("Worktree renamed.");
+        setNoticeMessage(t((messages) => messages.workspaceErrors.worktreeRenamed));
       }
       setRenamePrompt(null);
     } catch (error) {
@@ -178,7 +184,7 @@ export function useRenameWorktreePrompt({
           : prev,
       );
     }
-  }, [onRenameSuccess, renamePrompt, renameWorktree, setNoticeMessage]);
+  }, [onRenameSuccess, renamePrompt, renameWorktree, setNoticeMessage, t]);
 
   const confirmUpstream = useCallback(async () => {
     if (!upstreamPrompt || upstreamPrompt.isSubmitting) {
@@ -194,7 +200,9 @@ export function useRenameWorktreePrompt({
         upstreamPrompt.newBranch,
       );
       setUpstreamPrompt(null);
-      setNoticeMessage("Upstream branch updated.");
+      setNoticeMessage(
+        t((messages) => messages.workspaceErrors.upstreamBranchUpdated),
+      );
     } catch (error) {
       setUpstreamPrompt((prev) =>
         prev
@@ -206,7 +214,7 @@ export function useRenameWorktreePrompt({
           : prev,
       );
     }
-  }, [renameWorktreeUpstream, setNoticeMessage, upstreamPrompt]);
+  }, [renameWorktreeUpstream, setNoticeMessage, t, upstreamPrompt]);
 
   return {
     renamePrompt,

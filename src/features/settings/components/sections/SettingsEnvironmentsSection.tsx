@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { SettingsSection } from "@/features/design-system/components/settings/SettingsPrimitives";
 import type { WorkspaceInfo } from "@/types";
 import { pushErrorToast } from "@services/toasts";
+import { useTranslation } from "@/i18n";
 
 type SettingsEnvironmentsSectionProps = {
   mainWorkspaces: WorkspaceInfo[];
@@ -44,22 +45,22 @@ export function SettingsEnvironmentsSection({
   onSetWorktreesFolderDraft,
   onSaveEnvironmentSetup,
 }: SettingsEnvironmentsSectionProps) {
+  const { t } = useTranslation();
   const hasAnyChanges =
     environmentDirty || globalWorktreesFolderDirty || worktreesFolderDirty;
   const hasProjects = mainWorkspaces.length > 0;
 
   return (
     <SettingsSection
-      title="Environments"
-      subtitle="Configure per-project setup scripts and worktree locations."
+      title={t((messages) => messages.settings.environments.title)}
+      subtitle={t((messages) => messages.settings.environments.subtitle)}
     >
       <div className="settings-field">
         <label className="settings-field-label" htmlFor="settings-global-worktrees-folder">
-          Global worktrees root
+          {t((messages) => messages.settings.environments.globalWorktreesRoot)}
         </label>
         <div className="settings-help">
-          Default location for new worktrees when a project does not override it. Each
-          project gets its own subfolder under this root.
+          {t((messages) => messages.settings.environments.globalWorktreesHelp)}
         </div>
         <div className="settings-field-row">
           <input
@@ -80,21 +81,24 @@ export function SettingsEnvironmentsSection({
                 const selected = await open({
                   directory: true,
                   multiple: false,
-                  title: "Select global worktrees root",
+                  title: t(
+                    (messages) =>
+                      messages.settings.environments.selectGlobalWorktreesRoot,
+                  ),
                 });
                 if (selected && typeof selected === "string") {
                   onSetGlobalWorktreesFolderDraft(selected);
                 }
               } catch (error) {
                 pushErrorToast({
-                  title: "Failed to open folder picker",
+                  title: t((messages) => messages.settings.environments.failedFolderPicker),
                   message: error instanceof Error ? error.message : String(error),
                 });
               }
             }}
             disabled={environmentSaving}
           >
-            Browse
+            {t((messages) => messages.settings.environments.browse)}
           </button>
         </div>
         {!hasProjects ? (
@@ -105,7 +109,7 @@ export function SettingsEnvironmentsSection({
               onClick={() => onSetGlobalWorktreesFolderDraft(_globalWorktreesFolderSaved ?? "")}
               disabled={environmentSaving || !globalWorktreesFolderDirty}
             >
-              Reset
+              {t((messages) => messages.common.reset)}
             </button>
             <button
               type="button"
@@ -115,7 +119,9 @@ export function SettingsEnvironmentsSection({
               }}
               disabled={environmentSaving || !globalWorktreesFolderDirty}
             >
-              {environmentSaving ? "Saving..." : "Save"}
+              {environmentSaving
+                ? t((messages) => messages.settings.environments.saving)
+                : t((messages) => messages.common.save)}
             </button>
           </div>
         ) : null}
@@ -125,12 +131,14 @@ export function SettingsEnvironmentsSection({
       </div>
 
       {!hasProjects ? (
-        <div className="settings-empty">No projects yet.</div>
+        <div className="settings-empty">
+          {t((messages) => messages.settings.environments.noProjects)}
+        </div>
       ) : (
         <>
           <div className="settings-field">
             <label className="settings-field-label" htmlFor="settings-environment-project">
-              Project
+              {t((messages) => messages.settings.environments.project)}
             </label>
             <select
               id="settings-environment-project"
@@ -151,9 +159,11 @@ export function SettingsEnvironmentsSection({
           </div>
 
           <div className="settings-field">
-            <div className="settings-field-label">Setup script</div>
+            <div className="settings-field-label">
+              {t((messages) => messages.settings.environments.setupScript)}
+            </div>
             <div className="settings-help">
-              Runs once in a dedicated terminal after each new worktree is created.
+              {t((messages) => messages.settings.environments.setupScriptHelp)}
             </div>
             {environmentError ? (
               <div className="settings-agents-error">{environmentError}</div>
@@ -174,24 +184,28 @@ export function SettingsEnvironmentsSection({
                   const clipboard = typeof navigator === "undefined" ? null : navigator.clipboard;
                   if (!clipboard?.writeText) {
                     pushErrorToast({
-                      title: "Copy failed",
-                      message:
-                        "Clipboard access is unavailable in this environment. Copy the script manually instead.",
+                      title: t((messages) => messages.settings.environments.copyFailed),
+                      message: t(
+                        (messages) =>
+                          messages.settings.environments.clipboardUnavailable,
+                      ),
                     });
                     return;
                   }
 
                   void clipboard.writeText(environmentDraftScript).catch(() => {
                     pushErrorToast({
-                      title: "Copy failed",
-                      message:
-                        "Could not write to the clipboard. Copy the script manually instead.",
+                      title: t((messages) => messages.settings.environments.copyFailed),
+                      message: t(
+                        (messages) =>
+                          messages.settings.environments.clipboardWriteFailed,
+                      ),
                     });
                   });
                 }}
                 disabled={environmentSaving || environmentDraftScript.length === 0}
               >
-                Copy
+                {t((messages) => messages.common.copy)}
               </button>
               <button
                 type="button"
@@ -199,7 +213,7 @@ export function SettingsEnvironmentsSection({
                 onClick={() => onSetEnvironmentDraftScript(environmentSavedScript ?? "")}
                 disabled={environmentSaving || !environmentDirty}
               >
-                Reset
+                {t((messages) => messages.common.reset)}
               </button>
               <button
                 type="button"
@@ -209,18 +223,19 @@ export function SettingsEnvironmentsSection({
                 }}
                 disabled={environmentSaving || !hasAnyChanges}
               >
-                {environmentSaving ? "Saving..." : "Save"}
+                {environmentSaving
+                  ? t((messages) => messages.settings.environments.saving)
+                  : t((messages) => messages.common.save)}
               </button>
             </div>
           </div>
 
           <div className="settings-field">
             <label className="settings-field-label" htmlFor="settings-worktrees-folder">
-              Worktrees folder
+              {t((messages) => messages.settings.environments.worktreesFolder)}
             </label>
             <div className="settings-help">
-              Custom location for this project's worktrees. Leave empty to use the global root or
-              the built-in default.
+              {t((messages) => messages.settings.environments.worktreesFolderHelp)}
             </div>
             <div className="settings-field-row">
               <input
@@ -239,23 +254,25 @@ export function SettingsEnvironmentsSection({
                   try {
                     const { open } = await import("@tauri-apps/plugin-dialog");
                     const selected = await open({
-                      directory: true,
-                      multiple: false,
-                      title: "Select worktrees folder",
-                    });
+                  directory: true,
+                  multiple: false,
+                  title: t(
+                    (messages) => messages.settings.environments.selectWorktreesFolder,
+                  ),
+                });
                     if (selected && typeof selected === "string") {
                       onSetWorktreesFolderDraft(selected);
                     }
                   } catch (error) {
-                    pushErrorToast({
-                      title: "Failed to open folder picker",
-                      message: error instanceof Error ? error.message : String(error),
-                    });
+                pushErrorToast({
+                  title: t((messages) => messages.settings.environments.failedFolderPicker),
+                  message: error instanceof Error ? error.message : String(error),
+                });
                   }
                 }}
                 disabled={environmentSaving}
               >
-                Browse
+                {t((messages) => messages.settings.environments.browse)}
               </button>
             </div>
           </div>

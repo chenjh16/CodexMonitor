@@ -2,7 +2,8 @@ import type { LaunchScriptEntry, LaunchScriptIconId } from "../../../types";
 import { PopoverSurface } from "../../design-system/components/popover/PopoverPrimitives";
 import { useMenuController } from "../hooks/useMenuController";
 import { LaunchScriptIconPicker } from "./LaunchScriptIconPicker";
-import { getLaunchScriptIcon, getLaunchScriptIconLabel } from "../utils/launchScriptIcons";
+import { getLaunchScriptIcon } from "../utils/launchScriptIcons";
+import { useTranslation } from "@/i18n";
 
 type LaunchScriptEntryButtonProps = {
   entry: LaunchScriptEntry;
@@ -39,13 +40,14 @@ export function LaunchScriptEntryButton({
   onSave,
   onDelete,
 }: LaunchScriptEntryButtonProps) {
+  const { t } = useTranslation();
   const editorMenu = useMenuController({
     open: editorOpen,
     onDismiss: onCloseEditor,
   });
   const { containerRef: popoverRef } = editorMenu;
   const Icon = getLaunchScriptIcon(entry.icon);
-  const iconLabel = getLaunchScriptIconLabel(entry.icon);
+  const iconLabel = t((messages) => messages.launchScripts.iconLabels[entry.icon]);
 
   return (
     <div className="launch-script-menu" ref={popoverRef}>
@@ -70,20 +72,20 @@ export function LaunchScriptEntryButton({
       {editorOpen && (
         <PopoverSurface className="launch-script-popover" role="dialog">
           <div className="launch-script-title">
-            {entry.label?.trim() || "Launch script"}
+            {entry.label?.trim() || t((messages) => messages.launchScripts.title)}
           </div>
           <LaunchScriptIconPicker value={draftIcon} onChange={onDraftIconChange} />
           <input
             className="launch-script-input"
             type="text"
-            placeholder="Optional label"
+            placeholder={t((messages) => messages.launchScripts.optionalLabel)}
             value={draftLabel}
             onChange={(event) => onDraftLabelChange(event.target.value)}
             data-tauri-drag-region="false"
           />
           <textarea
             className="launch-script-textarea"
-            placeholder="e.g. npm run dev"
+            placeholder={t((messages) => messages.launchScripts.placeholder)}
             value={draftScript}
             onChange={(event) => onDraftChange(event.target.value)}
             rows={6}
@@ -97,7 +99,7 @@ export function LaunchScriptEntryButton({
               onClick={onCloseEditor}
               data-tauri-drag-region="false"
             >
-              Cancel
+              {t((messages) => messages.common.cancel)}
             </button>
             <button
               type="button"
@@ -105,7 +107,7 @@ export function LaunchScriptEntryButton({
               onClick={onDelete}
               data-tauri-drag-region="false"
             >
-              Delete
+              {t((messages) => messages.common.delete)}
             </button>
             <button
               type="button"
@@ -114,7 +116,9 @@ export function LaunchScriptEntryButton({
               disabled={isSaving}
               data-tauri-drag-region="false"
             >
-              {isSaving ? "Saving..." : "Save"}
+              {isSaving
+                ? t((messages) => messages.launchScripts.saving)
+                : t((messages) => messages.common.save)}
             </button>
           </div>
         </PopoverSurface>

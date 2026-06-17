@@ -11,6 +11,7 @@ import {
   SettingsToggleRow,
   SettingsToggleSwitch,
 } from "@/features/design-system/components/settings/SettingsPrimitives";
+import { useTranslation } from "@/i18n";
 
 type SettingsAboutSectionProps = {
   appSettings: AppSettings;
@@ -35,6 +36,7 @@ export function SettingsAboutSection({
   appSettings,
   onToggleAutomaticAppUpdateChecks,
 }: SettingsAboutSectionProps) {
+  const { t } = useTranslation();
   const [appBuildType, setAppBuildType] = useState<AppBuildType | "unknown">("unknown");
   const [updaterEnabled, setUpdaterEnabled] = useState(false);
   const { state: updaterState, checkForUpdates, startUpdate } = useUpdater({
@@ -86,33 +88,40 @@ export function SettingsAboutSection({
   const buildDateValue = __APP_BUILD_DATE__.trim();
   const parsedBuildDate = Date.parse(buildDateValue);
   const buildDateLabel = Number.isNaN(parsedBuildDate)
-    ? buildDateValue || "unknown"
+    ? buildDateValue || t((messages) => messages.settings.about.unknown)
     : new Date(parsedBuildDate).toLocaleString();
 
   return (
-    <SettingsSection title="About" subtitle="App version, build metadata, and update controls.">
+    <SettingsSection
+      title={t((messages) => messages.settings.about.title)}
+      subtitle={t((messages) => messages.settings.about.subtitle)}
+    >
       <div className="settings-field">
         <div className="settings-help">
-          Version: <code>{__APP_VERSION__}</code>
+          {t((messages) => messages.settings.about.version)} <code>{__APP_VERSION__}</code>
         </div>
         <div className="settings-help">
-          Build type: <code>{appBuildType}</code>
+          {t((messages) => messages.settings.about.buildType)} <code>{appBuildType}</code>
         </div>
         <div className="settings-help">
-          Branch: <code>{__APP_GIT_BRANCH__ || "unknown"}</code>
+          {t((messages) => messages.settings.about.branch)}{" "}
+          <code>{__APP_GIT_BRANCH__ || t((messages) => messages.settings.about.unknown)}</code>
         </div>
         <div className="settings-help">
-          Commit: <code>{__APP_COMMIT_HASH__ || "unknown"}</code>
+          {t((messages) => messages.settings.about.commit)}{" "}
+          <code>{__APP_COMMIT_HASH__ || t((messages) => messages.settings.about.unknown)}</code>
         </div>
         <div className="settings-help">
-          Build date: <code>{buildDateLabel}</code>
+          {t((messages) => messages.settings.about.buildDate)} <code>{buildDateLabel}</code>
         </div>
       </div>
       <div className="settings-field">
-        <div className="settings-label">App Updates</div>
+        <div className="settings-label">
+          {t((messages) => messages.settings.about.updates)}
+        </div>
         <SettingsToggleRow
-          title="Automatically check for app updates"
-          subtitle="When enabled, CodexMonitor checks for new app versions on launch."
+          title={t((messages) => messages.settings.about.automaticChecksTitle)}
+          subtitle={t((messages) => messages.settings.about.automaticChecksSubtitle)}
         >
           <SettingsToggleSwitch
             pressed={appSettings.automaticAppUpdateChecksEnabled}
@@ -122,17 +131,21 @@ export function SettingsAboutSection({
           />
         </SettingsToggleRow>
         <div className="settings-help">
-          Currently running version <code>{__APP_VERSION__}</code>
+          {t((messages) => messages.settings.about.runningVersion, {
+            version: __APP_VERSION__,
+          })}
         </div>
         {!updaterEnabled && (
           <div className="settings-help">
-            Updates are unavailable in this runtime.
+            {t((messages) => messages.settings.about.unavailable)}
           </div>
         )}
 
         {updaterState.stage === "error" && (
           <div className="settings-help ds-text-danger">
-            Update failed: {updaterState.error}
+            {t((messages) => messages.settings.about.failed, {
+              error: updaterState.error ?? "",
+            })}
           </div>
         )}
 
@@ -142,23 +155,27 @@ export function SettingsAboutSection({
           <div className="settings-help">
             {updaterState.stage === "downloading" ? (
               <>
-                Downloading update...{" "}
+                {t((messages) => messages.settings.about.downloading)}{" "}
                 {updaterState.progress?.totalBytes
                   ? `${Math.round((updaterState.progress.downloadedBytes / updaterState.progress.totalBytes) * 100)}%`
                   : formatBytes(updaterState.progress?.downloadedBytes ?? 0)}
               </>
             ) : updaterState.stage === "installing" ? (
-              "Installing update..."
+              t((messages) => messages.settings.about.installing)
             ) : (
-              "Restarting..."
+              t((messages) => messages.settings.about.restarting)
             )}
           </div>
         ) : updaterState.stage === "available" ? (
           <div className="settings-help">
-            Version <code>{updaterState.version}</code> is available.
+            {t((messages) => messages.settings.about.available, {
+              version: updaterState.version ?? "",
+            })}
           </div>
         ) : updaterState.stage === "latest" ? (
-          <div className="settings-help">You are on the latest version.</div>
+          <div className="settings-help">
+            {t((messages) => messages.settings.about.latest)}
+          </div>
         ) : null}
 
         <div className="settings-controls">
@@ -169,7 +186,7 @@ export function SettingsAboutSection({
               disabled={!updaterEnabled}
               onClick={() => void startUpdate()}
             >
-              Download & Install
+              {t((messages) => messages.settings.about.downloadAndInstall)}
             </button>
           ) : (
             <button
@@ -184,7 +201,9 @@ export function SettingsAboutSection({
               }
               onClick={() => void checkForUpdates({ announceNoUpdate: true })}
             >
-              {updaterState.stage === "checking" ? "Checking..." : "Check for updates"}
+              {updaterState.stage === "checking"
+                ? t((messages) => messages.settings.about.checking)
+                : t((messages) => messages.settings.about.checkForUpdates)}
             </button>
           )}
         </div>

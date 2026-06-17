@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
+import { useTranslation } from "@/i18n";
 import {
   applyWorktreeChanges as applyWorktreeChangesService,
   createGitHubRepo as createGitHubRepoService,
@@ -29,6 +30,7 @@ export function useGitActions({
   onClearGitRootCandidates,
   onError,
 }: UseGitActionsOptions) {
+  const { t } = useTranslation();
   const [worktreeApplyError, setWorktreeApplyError] = useState<string | null>(null);
   const [worktreeApplyLoading, setWorktreeApplyLoading] = useState(false);
   const [worktreeApplySuccess, setWorktreeApplySuccess] = useState(false);
@@ -138,8 +140,8 @@ export function useGitActions({
       return;
     }
     const confirmed = await ask(
-      "Revert all changes in this repo?\n\nThis will discard all staged and unstaged changes, including untracked files.",
-      { title: "Revert all changes", kind: "warning" },
+      t((messages) => messages.git.diff.revertAllPrompt),
+      { title: t((messages) => messages.git.diff.revertAllTitle), kind: "warning" },
     );
     if (!confirmed) {
       return;
@@ -150,7 +152,7 @@ export function useGitActions({
     } catch (error) {
       onError?.(error);
     }
-  }, [onError, refreshGitData, workspaceId]);
+  }, [onError, refreshGitData, t, workspaceId]);
 
   const applyWorktreeChanges = useCallback(async () => {
     if (!workspaceId || !isWorktree) {
@@ -207,14 +209,21 @@ export function useGitActions({
 
       if (response.status === "needs_confirmation") {
         const entryCount = response.entryCount ?? 0;
-        const plural = entryCount === 1 ? "" : "s";
         const confirmed = await ask(
-          `Initialize Git in this folder?\n\nThis will create a .git directory, set the initial branch to "${branch}", and create an initial commit.\n\nThis folder contains ${entryCount} existing item${plural}.`,
+          t((messages) => messages.git.init.confirmPrompt, {
+            branch,
+            count: entryCount,
+            item: t(
+              entryCount === 1
+                ? (innerMessages) => innerMessages.git.init.itemOne
+                : (innerMessages) => innerMessages.git.init.itemOther,
+            ),
+          }),
           {
-            title: "Initialize Git",
+            title: t((messages) => messages.git.init.confirmTitle),
             kind: "warning",
-            okLabel: "Initialize",
-            cancelLabel: "Cancel",
+            okLabel: t((messages) => messages.git.init.initialize),
+            cancelLabel: t((messages) => messages.common.cancel),
           },
         );
         if (!confirmed) {
@@ -242,7 +251,9 @@ export function useGitActions({
       if (commitError) {
         onError?.(
           new Error(
-            `Git was initialized, but the initial commit failed.\n\n${commitError}\n\nYou may need to set git user.name and user.email, then commit manually.`,
+            t((messages) => messages.git.init.commitFailed, {
+              error: commitError,
+            }),
           ),
         );
       }
@@ -259,7 +270,7 @@ export function useGitActions({
       }
     }
     return outcome;
-  }, [onClearGitRootCandidates, onError, refreshGitData, workspaceId]);
+  }, [onClearGitRootCandidates, onError, refreshGitData, t, workspaceId]);
 
   const createGitHubRepo = useCallback(
     async (
@@ -268,7 +279,7 @@ export function useGitActions({
       branch: string,
     ): Promise<{ ok: true } | { ok: false; error: string }> => {
       if (!workspaceId) {
-        return { ok: false, error: "No active workspace." };
+        return { ok: false, error: t((messages) => messages.git.diff.noActiveWorkspace) };
       }
 
       const actionWorkspaceId = workspaceId;
@@ -281,7 +292,7 @@ export function useGitActions({
           branch,
         );
         if (workspaceIdRef.current !== actionWorkspaceId) {
-          return { ok: false, error: "Workspace changed." };
+          return { ok: false, error: t((messages) => messages.git.diff.workspaceChanged) };
         }
 
         if (response.status === "ok") {
@@ -292,17 +303,23 @@ export function useGitActions({
         const defaultBranchError = response.defaultBranchError?.trim() ?? "";
         const parts = [];
         if (pushError) {
-          parts.push(`Push failed:\n${pushError}`);
+          parts.push(t((messages) => messages.git.diff.pushFailed, { error: pushError }));
         }
         if (defaultBranchError) {
-          parts.push(`Failed to set default branch:\n${defaultBranchError}`);
+          parts.push(
+            t((messages) => messages.git.diff.defaultBranchFailed, {
+              error: defaultBranchError,
+            }),
+          );
         }
         const errorMessage =
-          parts.length > 0 ? parts.join("\n\n") : "Remote repo was created, but setup was incomplete.";
+          parts.length > 0
+            ? parts.join("\n\n")
+            : t((messages) => messages.git.diff.remoteSetupIncomplete);
         return { ok: false, error: errorMessage };
       } catch (error) {
         if (workspaceIdRef.current !== actionWorkspaceId) {
-          return { ok: false, error: "Workspace changed." };
+          return { ok: false, error: t((messages) => messages.git.diff.workspaceChanged) };
         }
         return {
           ok: false,
@@ -314,7 +331,7 @@ export function useGitActions({
         }
       }
     },
-    [workspaceId],
+    [t, workspaceId],
   );
 
   return {

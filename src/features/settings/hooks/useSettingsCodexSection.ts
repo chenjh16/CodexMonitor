@@ -12,6 +12,7 @@ import { useGlobalCodexConfigToml } from "./useGlobalCodexConfigToml";
 import { useSettingsDefaultModels } from "./useSettingsDefaultModels";
 import { buildEditorContentMeta } from "@settings/components/settingsViewHelpers";
 import { normalizeCodexArgsInput } from "@/utils/codexArgsInput";
+import { useTranslation } from "@/i18n";
 
 type UseSettingsCodexSectionArgs = {
   appSettings: AppSettings;
@@ -54,6 +55,7 @@ export type SettingsCodexSectionProps = {
   globalAgentsRefreshDisabled: boolean;
   globalAgentsSaveDisabled: boolean;
   globalAgentsSaveLabel: string;
+  globalAgentsSaveAction: "create" | "save";
   globalConfigMeta: string;
   globalConfigError: string | null;
   globalConfigContent: string;
@@ -61,6 +63,7 @@ export type SettingsCodexSectionProps = {
   globalConfigRefreshDisabled: boolean;
   globalConfigSaveDisabled: boolean;
   globalConfigSaveLabel: string;
+  globalConfigSaveAction: "create" | "save";
   onSetCodexPathDraft: Dispatch<SetStateAction<string>>;
   onSetCodexArgsDraft: Dispatch<SetStateAction<string>>;
   onSetGlobalAgentsContent: (value: string) => void;
@@ -82,6 +85,7 @@ export const useSettingsCodexSection = ({
   onRunDoctor,
   onRunCodexUpdate,
 }: UseSettingsCodexSectionArgs): SettingsCodexSectionProps => {
+  const { t } = useTranslation();
   const [codexPathDraft, setCodexPathDraft] = useState(appSettings.codexBin ?? "");
   const [codexArgsDraft, setCodexArgsDraft] = useState(appSettings.codexArgs ?? "");
   const [isSavingSettings, setIsSavingSettings] = useState(false);
@@ -113,7 +117,14 @@ export const useSettingsCodexSection = ({
     setContent: setGlobalAgentsContent,
     refresh: refreshGlobalAgents,
     save: saveGlobalAgents,
-  } = useGlobalAgentsMd();
+  } = useGlobalAgentsMd({
+    readErrorTitle: t(
+      (messages) => messages.settings.codexSection.couldntLoadGlobalAgents,
+    ),
+    writeErrorTitle: t(
+      (messages) => messages.settings.codexSection.couldntSaveGlobalAgents,
+    ),
+  });
 
   const {
     content: globalConfigContent,
@@ -126,7 +137,14 @@ export const useSettingsCodexSection = ({
     setContent: setGlobalConfigContent,
     refresh: refreshGlobalConfig,
     save: saveGlobalConfig,
-  } = useGlobalCodexConfigToml();
+  } = useGlobalCodexConfigToml({
+    readErrorTitle: t(
+      (messages) => messages.settings.codexSection.couldntLoadGlobalConfig,
+    ),
+    writeErrorTitle: t(
+      (messages) => messages.settings.codexSection.couldntSaveGlobalConfig,
+    ),
+  });
 
   const globalAgentsEditorMeta = buildEditorContentMeta({
     isLoading: globalAgentsLoading,
@@ -134,6 +152,14 @@ export const useSettingsCodexSection = ({
     exists: globalAgentsExists,
     truncated: globalAgentsTruncated,
     isDirty: globalAgentsDirty,
+    labels: {
+      loading: t((messages) => messages.settings.fileEditor.loading),
+      saving: t((messages) => messages.settings.fileEditor.saving),
+      notFound: t((messages) => messages.settings.fileEditor.notFound),
+      truncated: t((messages) => messages.settings.fileEditor.truncated),
+      save: t((messages) => messages.settings.fileEditor.save),
+      create: t((messages) => messages.settings.fileEditor.create),
+    },
   });
 
   const globalConfigEditorMeta = buildEditorContentMeta({
@@ -142,6 +168,14 @@ export const useSettingsCodexSection = ({
     exists: globalConfigExists,
     truncated: globalConfigTruncated,
     isDirty: globalConfigDirty,
+    labels: {
+      loading: t((messages) => messages.settings.fileEditor.loading),
+      saving: t((messages) => messages.settings.fileEditor.saving),
+      notFound: t((messages) => messages.settings.fileEditor.notFound),
+      truncated: t((messages) => messages.settings.fileEditor.truncated),
+      save: t((messages) => messages.settings.fileEditor.save),
+      create: t((messages) => messages.settings.fileEditor.create),
+    },
   });
 
   useEffect(() => {
@@ -216,7 +250,7 @@ export const useSettingsCodexSection = ({
             afterVersion: null,
             upgraded: false,
             output: null,
-            details: "Codex updates are not available in this build.",
+            details: t((messages) => messages.settings.codexSection.updatesUnavailable),
           },
         });
         return;
@@ -264,6 +298,7 @@ export const useSettingsCodexSection = ({
     globalAgentsRefreshDisabled: globalAgentsEditorMeta.refreshDisabled,
     globalAgentsSaveDisabled: globalAgentsEditorMeta.saveDisabled,
     globalAgentsSaveLabel: globalAgentsEditorMeta.saveLabel,
+    globalAgentsSaveAction: globalAgentsExists ? "save" : "create",
     globalConfigMeta: globalConfigEditorMeta.meta,
     globalConfigError,
     globalConfigContent,
@@ -271,6 +306,7 @@ export const useSettingsCodexSection = ({
     globalConfigRefreshDisabled: globalConfigEditorMeta.refreshDisabled,
     globalConfigSaveDisabled: globalConfigEditorMeta.saveDisabled,
     globalConfigSaveLabel: globalConfigEditorMeta.saveLabel,
+    globalConfigSaveAction: globalConfigExists ? "save" : "create",
     onSetCodexPathDraft: setCodexPathDraft,
     onSetCodexArgsDraft: setCodexArgsDraft,
     onSetGlobalAgentsContent: setGlobalAgentsContent,

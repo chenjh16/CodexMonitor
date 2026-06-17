@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useTranslation } from "@/i18n";
 import type { ThreadSummary } from "@/types";
 
 type RenamePromptState = {
@@ -17,6 +18,7 @@ export function useRenameThreadPrompt({
   threadsByWorkspace,
   renameThread,
 }: UseRenameThreadPromptOptions) {
+  const { t } = useTranslation();
   const [renamePrompt, setRenamePrompt] = useState<RenamePromptState | null>(
     null,
   );
@@ -25,7 +27,8 @@ export function useRenameThreadPrompt({
     (workspaceId: string, threadId: string) => {
       const threads = threadsByWorkspace[workspaceId] ?? [];
       const thread = threads.find((entry) => entry.id === threadId);
-      const currentName = thread?.name || "Thread";
+      const currentName =
+        thread?.name || t((messages) => messages.threads.rename.fallbackName);
       setRenamePrompt({
         workspaceId,
         threadId,
@@ -33,7 +36,7 @@ export function useRenameThreadPrompt({
         originalName: currentName,
       });
     },
-    [threadsByWorkspace],
+    [threadsByWorkspace, t],
   );
 
   const handleRenamePromptChange = useCallback((value: string) => {

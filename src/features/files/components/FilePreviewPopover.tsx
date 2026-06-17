@@ -5,6 +5,7 @@ import { highlightLine, languageFromPath } from "../../../utils/syntax";
 import { OpenAppMenu } from "../../app/components/OpenAppMenu";
 import { PopoverSurface } from "../../design-system/components/popover/PopoverPrimitives";
 import type { OpenAppTarget } from "../../../types";
+import { useTranslation } from "@/i18n";
 
 type FilePreviewPopoverProps = {
   path: string;
@@ -57,6 +58,7 @@ export function FilePreviewPopover({
   isLoading = false,
   error = null,
 }: FilePreviewPopoverProps) {
+  const { t } = useTranslation();
   const isImagePreview = previewKind === "image";
   const lines = useMemo(
     () => (isImagePreview ? [] : content.split("\n")),
@@ -64,10 +66,13 @@ export function FilePreviewPopover({
   );
   const language = useMemo(() => languageFromPath(path), [path]);
   const selectionLabel = selection
-    ? `Lines ${selection.start + 1}-${selection.end + 1}`
+    ? t((messages) => messages.filesPanel.lines, {
+        start: selection.start + 1,
+        end: selection.end + 1,
+      })
     : isImagePreview
-      ? "Image preview"
-      : "No selection";
+      ? t((messages) => messages.filesPanel.imagePreview)
+      : t((messages) => messages.filesPanel.noSelection);
   const highlightedLines = useMemo(
     () =>
       isImagePreview
@@ -85,21 +90,25 @@ export function FilePreviewPopover({
         <div className="file-preview-title">
           <span className="file-preview-path">{path}</span>
           {truncated && (
-            <span className="file-preview-warning">Truncated</span>
+            <span className="file-preview-warning">
+              {t((messages) => messages.filesPanel.truncated)}
+            </span>
           )}
         </div>
         <button
           type="button"
           className="icon-button file-preview-close"
           onClick={onClose}
-          aria-label="Close preview"
-          title="Close preview"
+          aria-label={t((messages) => messages.filesPanel.closePreview)}
+          title={t((messages) => messages.filesPanel.closePreview)}
         >
           <X size={14} aria-hidden />
         </button>
       </div>
       {isLoading ? (
-        <div className="file-preview-status">Loading file...</div>
+        <div className="file-preview-status">
+          {t((messages) => messages.filesPanel.loadingFile)}
+        </div>
       ) : error ? (
         <div className="file-preview-status file-preview-error">{error}</div>
       ) : isImagePreview ? (
@@ -122,7 +131,7 @@ export function FilePreviewPopover({
             </div>
           ) : (
             <div className="file-preview-status file-preview-error">
-              Image preview unavailable.
+              {t((messages) => messages.filesPanel.imagePreviewUnavailable)}
             </div>
           )}
         </div>
@@ -132,7 +141,10 @@ export function FilePreviewPopover({
             <div className="file-preview-selection-group">
               <span className="file-preview-selection">{selectionLabel}</span>
               {selectionHints.length > 0 ? (
-                <div className="file-preview-hints" aria-label="Selection hints">
+                <div
+                  className="file-preview-hints"
+                  aria-label={t((messages) => messages.filesPanel.selectionHints)}
+                >
                   {selectionHints.map((hint) => (
                     <span key={hint} className="file-preview-hint">
                       {hint}
@@ -155,7 +167,7 @@ export function FilePreviewPopover({
                 onClick={onClearSelection}
                 disabled={!selection}
               >
-                Clear
+                {t((messages) => messages.filesPanel.clear)}
               </button>
               <button
                 type="button"
@@ -163,7 +175,7 @@ export function FilePreviewPopover({
                 onClick={onAddSelection}
                 disabled={!selection || !canInsertText}
               >
-                Add to chat
+                {t((messages) => messages.filesPanel.addToChat)}
               </button>
             </div>
           </div>

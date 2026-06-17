@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { ConversationItem } from "../../../types";
 import { isPlanReadyTaggedMessage } from "../../../utils/internalPlanReadyMessages";
+import { useTranslation } from "@/i18n";
 import {
   SCROLL_THRESHOLD_PX,
   buildToolGroups,
@@ -49,6 +50,7 @@ export function useMessagesViewState({
   onPlanSubmitChanges,
   onQuoteMessage,
 }: UseMessagesViewStateArgs) {
+  const { t } = useTranslation();
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const autoScrollRef = useRef(true);
@@ -180,11 +182,16 @@ export function useMessagesViewState({
     const meta = new Map<string, ReturnType<typeof parseReasoning>>();
     items.forEach((item) => {
       if (item.kind === "reasoning") {
-        meta.set(item.id, parseReasoning(item));
+        meta.set(
+          item.id,
+          parseReasoning(item, {
+            reasoning: t((messages) => messages.messages.rows.reasoning),
+          }),
+        );
       }
     });
     return meta;
-  }, [items]);
+  }, [items, t]);
 
   const latestReasoningLabel = useMemo(() => {
     for (let index = items.length - 1; index >= 0; index -= 1) {

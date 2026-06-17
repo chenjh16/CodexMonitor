@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { WorkspaceInfo } from "../../../types";
 import { validateBranchName } from "../utils/branchValidation";
 import type { InitGitRepoOutcome } from "./useGitActions";
+import { useTranslation } from "@/i18n";
 
 type InitGitRepoPromptState = {
   workspaceId: string;
@@ -33,6 +34,7 @@ export function useInitGitRepoPrompt({
   refreshGitRemote: () => void;
   isBusy: boolean;
 }) {
+  const { t } = useTranslation();
   const [initGitRepoPrompt, setInitGitRepoPrompt] =
     useState<InitGitRepoPromptState | null>(null);
 
@@ -133,8 +135,18 @@ export function useInitGitRepoPrompt({
     const trimmedBranch = prompt.branch.trim();
     const validationError =
       trimmedBranch.length === 0
-        ? "Branch name is required."
-        : validateBranchName(prompt.branch);
+        ? t((messages) => messages.git.init.branchRequired)
+        : validateBranchName(prompt.branch, {
+            dot: t((messages) => messages.git.branch.validation.dot),
+            spaces: t((messages) => messages.git.branch.validation.spaces),
+            slashEdges: t((messages) => messages.git.branch.validation.slashEdges),
+            doubleSlash: t((messages) => messages.git.branch.validation.doubleSlash),
+            lockSuffix: t((messages) => messages.git.branch.validation.lockSuffix),
+            doubleDot: t((messages) => messages.git.branch.validation.doubleDot),
+            atBrace: t((messages) => messages.git.branch.validation.atBrace),
+            invalidChars: t((messages) => messages.git.branch.validation.invalidChars),
+            dotSuffix: t((messages) => messages.git.branch.validation.dotSuffix),
+          });
     if (validationError) {
       setInitGitRepoPrompt((prev) =>
         prev ? { ...prev, error: validationError } : prev,
@@ -146,13 +158,13 @@ export function useInitGitRepoPrompt({
     if (prompt.createRemote) {
       if (!trimmedRepo) {
         setInitGitRepoPrompt((prev) =>
-          prev ? { ...prev, error: "Repository name is required." } : prev,
+          prev ? { ...prev, error: t((messages) => messages.git.init.repoRequired) } : prev,
         );
         return;
       }
       if (/\s/.test(trimmedRepo)) {
         setInitGitRepoPrompt((prev) =>
-          prev ? { ...prev, error: "Repository name cannot contain spaces." } : prev,
+          prev ? { ...prev, error: t((messages) => messages.git.init.repoNoSpaces) } : prev,
         );
         return;
       }
@@ -173,7 +185,12 @@ export function useInitGitRepoPrompt({
 
     if (initOutcome !== "initialized") {
       setInitGitRepoPrompt((prev) =>
-        prev ? { ...prev, error: prev.error ?? "Failed to initialize Git repository." } : prev,
+        prev
+          ? {
+              ...prev,
+              error: prev.error ?? t((messages) => messages.git.init.failedFallback),
+            }
+          : prev,
       );
       return;
     }
@@ -198,6 +215,7 @@ export function useInitGitRepoPrompt({
     initGitRepoPrompt,
     isBusy,
     refreshGitRemote,
+    t,
   ]);
 
   return {

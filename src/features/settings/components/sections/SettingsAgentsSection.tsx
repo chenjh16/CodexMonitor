@@ -1,34 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { ModelOption } from "@/types";
+import { useTranslation } from "@/i18n";
 import {
   MagicSparkleIcon,
   MagicSparkleLoaderIcon,
 } from "@/features/shared/components/MagicSparkleIcon";
 import type { SettingsAgentsSectionProps } from "@settings/hooks/useSettingsAgentsSection";
-import { fileManagerName, openInFileManagerLabel } from "@utils/platformPaths";
+import { fileManagerName } from "@utils/platformPaths";
 import {
   SettingsSection,
   SettingsSubsection,
   SettingsToggleRow,
   SettingsToggleSwitch,
 } from "@/features/design-system/components/settings/SettingsPrimitives";
-
-const FALLBACK_AGENT_MODELS: ModelOption[] = [
-  {
-    id: "gpt-5-codex",
-    model: "gpt-5-codex",
-    displayName: "gpt-5-codex",
-    description: "Fallback model while workspace model list is unavailable.",
-    supportedReasoningEfforts: [
-      { reasoningEffort: "low", description: "" },
-      { reasoningEffort: "medium", description: "" },
-      { reasoningEffort: "high", description: "" },
-    ],
-    defaultReasoningEffort: "medium",
-    isDefault: true,
-  },
-];
 
 const MIN_MAX_THREADS = 1;
 const MAX_MAX_THREADS = 12;
@@ -62,6 +47,7 @@ export function SettingsAgentsSection({
   modelOptionsLoading,
   modelOptionsError,
 }: SettingsAgentsSectionProps) {
+  const { t } = useTranslation();
   const [openPathError, setOpenPathError] = useState<string | null>(null);
   const [maxThreadsDraft, setMaxThreadsDraft] = useState("6");
   const [maxDepthDraft, setMaxDepthDraft] = useState("1");
@@ -85,7 +71,28 @@ export function SettingsAgentsSection({
   const [configEditorContent, setConfigEditorContent] = useState("");
   const [configEditorDirty, setConfigEditorDirty] = useState(false);
   const canGenerateCreateFromName = createName.trim().length > 0;
-  const effectiveModelOptions = modelOptions.length > 0 ? modelOptions : FALLBACK_AGENT_MODELS;
+  const fallbackAgentModels = useMemo<ModelOption[]>(
+    () => [
+      {
+        id: "gpt-5-codex",
+        model: "gpt-5-codex",
+        displayName: "gpt-5-codex",
+        description: t(
+          (messages) => messages.settings.agentsSection.fallbackModelDescription,
+        ),
+        supportedReasoningEfforts: [
+          { reasoningEffort: "low", description: "" },
+          { reasoningEffort: "medium", description: "" },
+          { reasoningEffort: "high", description: "" },
+        ],
+        defaultReasoningEffort: "medium",
+        isDefault: true,
+      },
+    ],
+    [t],
+  );
+  const effectiveModelOptions =
+    modelOptions.length > 0 ? modelOptions : fallbackAgentModels;
 
   useEffect(() => {
     if (!settings) {
@@ -162,7 +169,9 @@ export function SettingsAgentsSection({
       await revealItemInDir(path);
     } catch (openError) {
       setOpenPathError(
-        openError instanceof Error ? openError.message : "Unable to open path.",
+        openError instanceof Error
+          ? openError.message
+          : t((messages) => messages.settings.agentsSection.unableToOpenPath),
       );
     }
   };
@@ -181,7 +190,10 @@ export function SettingsAgentsSection({
       setCreateError(null);
       setEditError(null);
       setOpenPathError(
-        `Max threads must be an integer between ${MIN_MAX_THREADS} and ${MAX_MAX_THREADS}.`,
+        t((messages) => messages.settings.agentsSection.maxThreadsError, {
+          min: MIN_MAX_THREADS,
+          max: MAX_MAX_THREADS,
+        }),
       );
       return;
     }
@@ -216,7 +228,10 @@ export function SettingsAgentsSection({
       setCreateError(null);
       setEditError(null);
       setOpenPathError(
-        `Max depth must be an integer between ${MIN_MAX_DEPTH} and ${MAX_MAX_DEPTH}.`,
+        t((messages) => messages.settings.agentsSection.maxDepthError, {
+          min: MIN_MAX_DEPTH,
+          max: MAX_MAX_DEPTH,
+        }),
       );
       return;
     }
@@ -247,7 +262,7 @@ export function SettingsAgentsSection({
   const handleCreateAgent = async () => {
     const name = createName.trim();
     if (!name) {
-      setCreateError("Agent name is required.");
+      setCreateError(t((messages) => messages.settings.agentsSection.agentNameRequired));
       return;
     }
     setCreateError(null);
@@ -282,7 +297,7 @@ export function SettingsAgentsSection({
     }
     const nextName = editNameDraft.trim();
     if (!nextName) {
-      setEditError("Agent name is required.");
+      setEditError(t((messages) => messages.settings.agentsSection.agentNameRequired));
       return;
     }
     const editingAgent = settings?.agents.find((agent) => agent.name === editingName) ?? null;
@@ -351,21 +366,24 @@ export function SettingsAgentsSection({
 
   return (
     <SettingsSection
-      title="Agents"
-      subtitle="Configure multi-agent mode, limits, and custom agent roles."
+      title={t((messages) => messages.settings.agentsSection.title)}
+      subtitle={t((messages) => messages.settings.agentsSection.subtitle)}
     >
       <div className="settings-help settings-agents-builtins-help">
-        Built-in roles from Codex are still available: <code>default</code>, <code>explorer</code>,
-        and <code>worker</code>.
+        {t((messages) => messages.settings.agentsSection.builtInRoles, {
+          roles: "default, explorer, worker",
+        })}
       </div>
 
       <SettingsToggleRow
-        title="Config file"
-        subtitle={<>Open global Codex config in {fileManagerName()}.</>}
+        title={t((messages) => messages.settings.agentsSection.configFile)}
+        subtitle={t((messages) => messages.settings.agentsSection.openGlobalConfig, {
+          fileManager: fileManagerName(),
+        })}
       >
         <div className="settings-agents-actions">
           <button type="button" className="ghost" onClick={onRefresh} disabled={isLoading}>
-            Refresh
+            {t((messages) => messages.settings.agentsSection.refresh)}
           </button>
           <button
             type="button"
@@ -373,17 +391,19 @@ export function SettingsAgentsSection({
             onClick={() => settings && void handleOpenPath(settings.configPath)}
             disabled={!settings}
           >
-            {openInFileManagerLabel()}
+            {t((messages) => messages.settings.agentsSection.openInFileManager, {
+              fileManager: fileManagerName(),
+            })}
           </button>
         </div>
       </SettingsToggleRow>
 
       <SettingsToggleRow
-        title="Enable Multi-Agent"
+        title={t((messages) => messages.settings.agentsSection.enableMultiAgent)}
         subtitle={
-          <>
-            Writes <code>features.multi_agent</code> in config.toml.
-          </>
+          t((messages) => messages.settings.agentsSection.enableMultiAgentHelp, {
+            key: "features.multi_agent",
+          })
         }
       >
         <SettingsToggleSwitch
@@ -394,14 +414,20 @@ export function SettingsAgentsSection({
       </SettingsToggleRow>
 
       <SettingsToggleRow
-        title="Max Threads"
+        title={t((messages) => messages.settings.agentsSection.maxThreads)}
         subtitle={
-          <>
-            Maximum open agent threads. Valid range: <code>1-12</code>. Changes save immediately.
-          </>
+          t((messages) => messages.settings.agentsSection.maxThreadsHelp, {
+            range: "1-12",
+          })
         }
       >
-        <div className="settings-agents-stepper" role="group" aria-label="Maximum agent threads">
+        <div
+          className="settings-agents-stepper"
+          role="group"
+          aria-label={t(
+            (messages) => messages.settings.agentsSection.maximumAgentThreads,
+          )}
+        >
           <button
             type="button"
             className="ghost settings-agents-stepper-button"
@@ -409,7 +435,7 @@ export function SettingsAgentsSection({
               void handleMaxThreadsStep(-1);
             }}
             disabled={!settings || isUpdatingCore || currentMaxThreads <= MIN_MAX_THREADS}
-            aria-label="Decrease max threads"
+            aria-label={t((messages) => messages.settings.agentsSection.decreaseMaxThreads)}
           >
             ▼
           </button>
@@ -423,7 +449,7 @@ export function SettingsAgentsSection({
               void handleMaxThreadsStep(1);
             }}
             disabled={!settings || isUpdatingCore || currentMaxThreads >= MAX_MAX_THREADS}
-            aria-label="Increase max threads"
+            aria-label={t((messages) => messages.settings.agentsSection.increaseMaxThreads)}
           >
             ▲
           </button>
@@ -431,14 +457,18 @@ export function SettingsAgentsSection({
       </SettingsToggleRow>
 
       <SettingsToggleRow
-        title="Max Depth"
+        title={t((messages) => messages.settings.agentsSection.maxDepth)}
         subtitle={
-          <>
-            Maximum nested spawn depth. Valid range: <code>1-4</code>. Changes save immediately.
-          </>
+          t((messages) => messages.settings.agentsSection.maxDepthHelp, {
+            range: "1-4",
+          })
         }
       >
-        <div className="settings-agents-stepper" role="group" aria-label="Maximum agent depth">
+        <div
+          className="settings-agents-stepper"
+          role="group"
+          aria-label={t((messages) => messages.settings.agentsSection.maximumAgentDepth)}
+        >
           <button
             type="button"
             className="ghost settings-agents-stepper-button"
@@ -446,7 +476,7 @@ export function SettingsAgentsSection({
               void handleMaxDepthStep(-1);
             }}
             disabled={!settings || isUpdatingCore || currentMaxDepth <= MIN_MAX_DEPTH}
-            aria-label="Decrease max depth"
+            aria-label={t((messages) => messages.settings.agentsSection.decreaseMaxDepth)}
           >
             ▼
           </button>
@@ -460,7 +490,7 @@ export function SettingsAgentsSection({
               void handleMaxDepthStep(1);
             }}
             disabled={!settings || isUpdatingCore || currentMaxDepth >= MAX_MAX_DEPTH}
-            aria-label="Increase max depth"
+            aria-label={t((messages) => messages.settings.agentsSection.increaseMaxDepth)}
           >
             ▲
           </button>
@@ -468,17 +498,17 @@ export function SettingsAgentsSection({
       </SettingsToggleRow>
 
       <SettingsSubsection
-        title="Create Agent"
+        title={t((messages) => messages.settings.agentsSection.createAgent)}
         subtitle={
-          <>
-            Add a custom role under <code>[agents.&lt;name&gt;]</code> and create its config file.
-          </>
+          t((messages) => messages.settings.agentsSection.createAgentHelp, {
+            section: "[agents.<name>]",
+          })
         }
       />
       <div className="settings-field settings-agents-form">
         <div className="settings-agents-description-row">
           <label className="settings-label" htmlFor="settings-agent-create-name">
-            Name
+            {t((messages) => messages.settings.agentsSection.name)}
           </label>
           <button
             type="button"
@@ -504,8 +534,10 @@ export function SettingsAgentsSection({
               })();
             }}
             disabled={creatingAgent || createDescriptionGenerating || !canGenerateCreateFromName}
-            title="Generate description and developer instructions with AI"
-            aria-label="Generate fields for new agent"
+            title={t((messages) => messages.settings.agentsSection.generateWithAi)}
+            aria-label={t(
+              (messages) => messages.settings.agentsSection.generateFieldsForNewAgent,
+            )}
           >
             {createDescriptionGenerating ? (
               <MagicSparkleLoaderIcon className="settings-agents-generate-loader" />
@@ -523,38 +555,40 @@ export function SettingsAgentsSection({
           disabled={creatingAgent}
         />
         <label className="settings-label" htmlFor="settings-agent-create-description">
-          Description
+          {t((messages) => messages.settings.agentsSection.description)}
         </label>
         <textarea
           id="settings-agent-create-description"
           className="settings-agents-textarea settings-agents-textarea--compact"
           value={createDescription}
           onChange={(event) => setCreateDescription(event.target.value)}
-          placeholder="Short role summary."
+          placeholder={t((messages) => messages.settings.agentsSection.shortRoleSummary)}
           rows={2}
           disabled={creatingAgent}
         />
         <label className="settings-label" htmlFor="settings-agent-create-developer-instructions">
-          Developer instructions
+          {t((messages) => messages.settings.agentsSection.developerInstructions)}
         </label>
         <textarea
           id="settings-agent-create-developer-instructions"
           className="settings-agents-textarea"
           value={createDeveloperInstructions}
           onChange={(event) => setCreateDeveloperInstructions(event.target.value)}
-          placeholder="Multiline per-agent developer instructions."
+          placeholder={t((messages) => messages.settings.agentsSection.multilineInstructions)}
           disabled={creatingAgent}
         />
         <div className="settings-agents-model-row">
           <div className="settings-agents-model-field settings-agents-model-field--model">
-            <span className="settings-agents-inline-label">model:</span>
+            <span className="settings-agents-inline-label">
+              {t((messages) => messages.settings.agentsSection.model)}
+            </span>
             <select
               id="settings-agent-create-model"
               className="settings-select settings-select--compact"
               value={createModel}
               onChange={(event) => setCreateModel(event.target.value)}
               disabled={creatingAgent}
-              aria-label="Agent model"
+              aria-label={t((messages) => messages.settings.agentsSection.agentModel)}
             >
               {effectiveModelOptions.map((option) => (
                 <option key={option.model} value={option.model}>
@@ -567,16 +601,24 @@ export function SettingsAgentsSection({
             |
           </span>
           <div className="settings-agents-model-field settings-agents-model-field--effort">
-            <span className="settings-agents-inline-label">reasoning:</span>
+            <span className="settings-agents-inline-label">
+              {t((messages) => messages.settings.agentsSection.reasoning)}
+            </span>
             <select
               id="settings-agent-create-effort"
               className="settings-select settings-select--compact"
               value={createReasoningEffort}
               onChange={(event) => setCreateReasoningEffort(event.target.value)}
               disabled={creatingAgent || createReasoningOptions.length === 0}
-              aria-label="Agent reasoning effort"
+              aria-label={t(
+                (messages) => messages.settings.agentsSection.agentReasoningEffort,
+              )}
             >
-              {createReasoningOptions.length === 0 && <option value="">not supported</option>}
+              {createReasoningOptions.length === 0 && (
+                <option value="">
+                  {t((messages) => messages.settings.agentsSection.notSupported)}
+                </option>
+              )}
               {createReasoningOptions.map((effort) => (
                 <option key={effort} value={effort}>
                   {effort}
@@ -587,14 +629,16 @@ export function SettingsAgentsSection({
         </div>
         <div className="settings-agents-actions">
           <button type="button" className="ghost" onClick={() => void handleCreateAgent()}>
-            {creatingAgent ? "Creating..." : "Create Agent"}
+            {creatingAgent
+              ? t((messages) => messages.settings.agentsSection.creating)
+              : t((messages) => messages.settings.agentsSection.createAgent)}
           </button>
         </div>
         {modelOptions.length === 0 && (
           <div className="settings-help">
             {modelOptionsLoading
-              ? "Loading workspace model metadata. Using fallback model defaults for now."
-              : "Using fallback model defaults until workspace model metadata is available."}
+              ? t((messages) => messages.settings.agentsSection.loadingModelMetadata)
+              : t((messages) => messages.settings.agentsSection.fallbackModelDefaults)}
           </div>
         )}
         {modelOptionsError && <div className="settings-help">{modelOptionsError}</div>}
@@ -602,12 +646,14 @@ export function SettingsAgentsSection({
       </div>
 
       <SettingsSubsection
-        title="Configured Agents"
-        subtitle="Manage custom roles and their per-agent config files."
+        title={t((messages) => messages.settings.agentsSection.configuredAgents)}
+        subtitle={t((messages) => messages.settings.agentsSection.configuredAgentsHelp)}
       />
 
       {settings && settings.agents.length === 0 && !isLoading && (
-        <div className="settings-help">No custom agents configured yet.</div>
+        <div className="settings-help">
+          {t((messages) => messages.settings.agentsSection.noCustomAgents)}
+        </div>
       )}
 
       {settings?.agents.map((agent) => {
@@ -625,13 +671,17 @@ export function SettingsAgentsSection({
               <div>
                 <div className="settings-toggle-title">{agent.name}</div>
                 <div className="settings-toggle-subtitle">
-                  {agent.description || "No description."}
+                  {agent.description ||
+                    t((messages) => messages.settings.agentsSection.noDescription)}
                 </div>
               </div>
             </div>
 
             <div className="settings-help settings-help-inline">
-              <code>{agent.configFile || "(missing config_file)"}</code>
+              <code>
+                {agent.configFile ||
+                  t((messages) => messages.settings.agentsSection.missingConfigFile)}
+              </code>
             </div>
             <div className="settings-agents-actions">
               {!isPendingDelete && (
@@ -642,7 +692,7 @@ export function SettingsAgentsSection({
                     onClick={() => startEditing(agent)}
                     disabled={isUpdating || isDeleting}
                   >
-                    Edit
+                    {t((messages) => messages.settings.agentsSection.edit)}
                   </button>
                   <button
                     type="button"
@@ -650,7 +700,7 @@ export function SettingsAgentsSection({
                     onClick={() => handleDeleteAgent(agent.name)}
                     disabled={isUpdating || isDeleting}
                   >
-                    Delete
+                    {t((messages) => messages.settings.agentsSection.delete)}
                   </button>
                 </>
               )}
@@ -659,7 +709,9 @@ export function SettingsAgentsSection({
                 className="ghost"
                 onClick={() => void handleOpenPath(agent.resolvedPath)}
               >
-                {openInFileManagerLabel()}
+                {t((messages) => messages.settings.agentsSection.openInFileManager, {
+                  fileManager: fileManagerName(),
+                })}
               </button>
               <button
                 type="button"
@@ -667,16 +719,20 @@ export function SettingsAgentsSection({
                 onClick={() => void handleOpenConfigEditor(agent.name)}
                 disabled={!agent.managedByApp || isReadingConfig || isWritingConfig}
               >
-                {isReadingConfig ? "Opening..." : "Edit File"}
+                {isReadingConfig
+                  ? t((messages) => messages.settings.agentsSection.opening)
+                  : t((messages) => messages.settings.agentsSection.editFile)}
               </button>
               {!agent.managedByApp && (
-                <span className="settings-help settings-help-inline">External path</span>
+                <span className="settings-help settings-help-inline">
+                  {t((messages) => messages.settings.agentsSection.externalPath)}
+                </span>
               )}
             </div>
             {isPendingDelete && (
               <div className="settings-agents-actions">
                 <span className="settings-help settings-help-inline">
-                  Delete agent and managed config file?
+                  {t((messages) => messages.settings.agentsSection.deleteAgentPrompt)}
                 </span>
                 <button
                   type="button"
@@ -686,7 +742,7 @@ export function SettingsAgentsSection({
                   }}
                   disabled={isDeleting}
                 >
-                  Cancel
+                  {t((messages) => messages.common.cancel)}
                 </button>
                 <button
                   type="button"
@@ -694,7 +750,9 @@ export function SettingsAgentsSection({
                   onClick={() => void handleConfirmDeleteAgent(agent.name)}
                   disabled={isDeleting}
                 >
-                  {isDeleting ? "Deleting..." : "Confirm Delete"}
+                  {isDeleting
+                    ? t((messages) => messages.settings.agentsSection.deleting)
+                    : t((messages) => messages.settings.agentsSection.confirmDelete)}
                 </button>
               </div>
             )}
@@ -706,7 +764,7 @@ export function SettingsAgentsSection({
                     className="settings-label"
                     htmlFor={`settings-agent-edit-name-${agent.name}`}
                   >
-                    Name
+                    {t((messages) => messages.settings.agentsSection.name)}
                   </label>
                   <button
                     type="button"
@@ -734,8 +792,11 @@ export function SettingsAgentsSection({
                     disabled={
                       isUpdating || editDescriptionGenerating || !canGenerateEditFromName
                     }
-                    title="Generate description and developer instructions with AI"
-                    aria-label={`Generate fields for ${agent.name}`}
+                    title={t((messages) => messages.settings.agentsSection.generateWithAi)}
+                    aria-label={t(
+                      (messages) => messages.settings.agentsSection.generateFieldsForAgent,
+                      { name: agent.name },
+                    )}
                   >
                     {editDescriptionGenerating ? (
                       <MagicSparkleLoaderIcon className="settings-agents-generate-loader" />
@@ -755,14 +816,14 @@ export function SettingsAgentsSection({
                   className="settings-label"
                   htmlFor={`settings-agent-edit-description-${agent.name}`}
                 >
-                  Description
+                  {t((messages) => messages.settings.agentsSection.description)}
                 </label>
                 <textarea
                   id={`settings-agent-edit-description-${agent.name}`}
                   className="settings-agents-textarea settings-agents-textarea--compact"
                   value={editDescriptionDraft}
                   onChange={(event) => setEditDescriptionDraft(event.target.value)}
-                  placeholder="Short role summary."
+                  placeholder={t((messages) => messages.settings.agentsSection.shortRoleSummary)}
                   rows={2}
                   disabled={isUpdating}
                 />
@@ -770,7 +831,7 @@ export function SettingsAgentsSection({
                   className="settings-label"
                   htmlFor={`settings-agent-edit-developer-instructions-${agent.name}`}
                 >
-                  Developer instructions
+                  {t((messages) => messages.settings.agentsSection.developerInstructions)}
                 </label>
                 <textarea
                   id={`settings-agent-edit-developer-instructions-${agent.name}`}
@@ -779,7 +840,7 @@ export function SettingsAgentsSection({
                   onChange={(event) =>
                     setEditDeveloperInstructionsDraft(event.target.value)
                   }
-                  placeholder="Multiline per-agent developer instructions."
+                  placeholder={t((messages) => messages.settings.agentsSection.multilineInstructions)}
                   disabled={isUpdating}
                 />
                 <label className="settings-checkbox">
@@ -788,7 +849,7 @@ export function SettingsAgentsSection({
                     checked={renameManagedFile}
                     onChange={(event) => setRenameManagedFile(event.target.checked)}
                   />
-                  Rename managed config file when agent name changes
+                  {t((messages) => messages.settings.agentsSection.renameManagedConfig)}
                 </label>
                 <div className="settings-agents-actions">
                   <button
@@ -800,7 +861,7 @@ export function SettingsAgentsSection({
                     }}
                     disabled={isUpdating}
                   >
-                    Cancel
+                    {t((messages) => messages.common.cancel)}
                   </button>
                   <button
                     type="button"
@@ -808,7 +869,9 @@ export function SettingsAgentsSection({
                     onClick={() => void handleUpdateAgent()}
                     disabled={isUpdating}
                   >
-                    {isUpdating ? "Saving..." : "Save"}
+                    {isUpdating
+                      ? t((messages) => messages.settings.agentsSection.saving)
+                      : t((messages) => messages.common.save)}
                   </button>
                 </div>
                 {editError && <div className="settings-agents-error">{editError}</div>}
@@ -819,7 +882,11 @@ export function SettingsAgentsSection({
               <div className="settings-field settings-agents-editor">
                 <div className="settings-agents-header">
                   <div>
-                    <div className="settings-toggle-title">{agent.name} config file</div>
+                    <div className="settings-toggle-title">
+                      {t((messages) => messages.settings.agentsSection.agentConfigFile, {
+                        name: agent.name,
+                      })}
+                    </div>
                     <div className="settings-toggle-subtitle">
                       <code>{agent.configFile}</code>
                     </div>
@@ -833,7 +900,7 @@ export function SettingsAgentsSection({
                         setConfigEditorDirty(false);
                       }}
                     >
-                      Close
+                      {t((messages) => messages.common.close)}
                     </button>
                     <button
                       type="button"
@@ -841,7 +908,9 @@ export function SettingsAgentsSection({
                       onClick={() => void handleSaveConfigEditor()}
                       disabled={!configEditorDirty || writingConfigAgentName === agent.name}
                     >
-                      {isWritingConfig ? "Saving..." : "Save"}
+                      {isWritingConfig
+                        ? t((messages) => messages.settings.agentsSection.saving)
+                        : t((messages) => messages.common.save)}
                     </button>
                   </div>
                 </div>
@@ -859,7 +928,11 @@ export function SettingsAgentsSection({
         );
       })}
 
-      {isLoading && <div className="settings-help">Loading agents settings...</div>}
+      {isLoading && (
+        <div className="settings-help">
+          {t((messages) => messages.settings.agentsSection.loadingAgentsSettings)}
+        </div>
+      )}
       {openPathError && <div className="settings-agents-error">{openPathError}</div>}
       {error && <div className="settings-agents-error">{error}</div>}
     </SettingsSection>

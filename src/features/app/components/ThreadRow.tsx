@@ -2,6 +2,7 @@ import type { CSSProperties, MouseEvent } from "react";
 
 import type { ThreadSummary } from "../../../types";
 import { getThreadStatusClass, type ThreadStatusById } from "../../../utils/threadStatus";
+import { useTranslation } from "@/i18n";
 
 function hashString(value: string) {
   let hash = 0;
@@ -86,6 +87,7 @@ export function ThreadRow({
   onToggleSubagents,
   showPinnedLabel = true,
 }: ThreadRowProps) {
+  const { t } = useTranslation();
   const relativeTime = getThreadTime(thread);
   const badge = getThreadArgsBadge?.(workspaceId, thread.id) ?? null;
   const modelBadge =
@@ -107,9 +109,9 @@ export function ThreadRow({
   );
   const statusLabel =
     statusClass === "reviewing"
-      ? "Reviewing"
+      ? t((messages) => messages.sidebar.thread.reviewing)
       : hasPendingUserInput
-        ? "Waiting"
+        ? t((messages) => messages.sidebar.thread.waiting)
         : null;
   const subagentLabel =
     thread.isSubagent && (thread.subagentNickname || thread.subagentRole)
@@ -139,6 +141,10 @@ export function ThreadRow({
   const hasDetails = Boolean(
     effectiveWorkspaceLabel || subagentLabel || contextLabel || statusLabel || isPinned,
   );
+  const displayThreadName =
+    thread.name === "New Agent"
+      ? t((messages) => messages.threads.newAgent)
+      : thread.name;
 
   return (
     <div
@@ -166,7 +172,7 @@ export function ThreadRow({
       <span className={`thread-status ${statusClass}`} aria-hidden />
       <div className="thread-content">
         <div className="thread-headline">
-          <span className="thread-name">{thread.name}</span>
+          <span className="thread-name">{displayThreadName}</span>
         </div>
         {hasDetails && (
           <div className="thread-details">
@@ -197,7 +203,11 @@ export function ThreadRow({
                 {contextLabel}
               </span>
             )}
-            {showPinnedLabel && isPinned && <span className="thread-pinned-label">Pinned</span>}
+            {showPinnedLabel && isPinned && (
+              <span className="thread-pinned-label">
+                {t((messages) => messages.sidebar.thread.pinned)}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -211,10 +221,16 @@ export function ThreadRow({
               onToggleSubagents?.(workspaceId, thread.id);
             }}
             data-tauri-drag-region="false"
-            aria-label={subagentsExpanded ? "Hide sub-agents" : "Show sub-agents"}
+            aria-label={
+              subagentsExpanded
+                ? t((messages) => messages.sidebar.thread.hideSubagents)
+                : t((messages) => messages.sidebar.thread.showSubagents)
+            }
             aria-expanded={subagentsExpanded}
           >
-            <span className="thread-subagent-time-label">{relativeTime ?? "Now"}</span>
+            <span className="thread-subagent-time-label">
+              {relativeTime ?? t((messages) => messages.sidebar.thread.now)}
+            </span>
             <span className="thread-subagent-toggle-icon" aria-hidden>
               ›
             </span>

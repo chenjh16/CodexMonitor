@@ -6,6 +6,7 @@ import {
 import Download from "lucide-react/dist/esm/icons/download";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
 import Upload from "lucide-react/dist/esm/icons/upload";
+import { useTranslation } from "@/i18n";
 import { CommitButton, DiffSection, type DiffFile } from "./GitDiffPanelShared";
 import {
   DEPTH_OPTIONS,
@@ -129,16 +130,19 @@ export function GitDiffModeContent({
   onShowFileMenu,
   onDiffListClick,
 }: GitDiffModeContentProps) {
+  const { t } = useTranslation();
   const normalizedGitRoot = normalizeRootPath(gitRoot);
   const missingRepo = isMissingRepo(error);
   const gitRootNotFound = isGitRootNotFound(error);
   const showInitGitRepo = Boolean(onInitGitRepo) && missingRepo && !gitRootNotFound;
   const gitRootTitle = gitRootNotFound
-    ? "Git root folder not found."
+    ? t((messages) => messages.git.diff.gitRootNotFound)
     : missingRepo
-      ? "This workspace isn't a Git repository yet."
-      : "Choose a repo for this workspace.";
-  const generateCommitMessageTooltip = "Generate commit message";
+      ? t((messages) => messages.git.diff.notGitRepo)
+      : t((messages) => messages.git.diff.chooseRepo);
+  const generateCommitMessageTooltip = t(
+    (messages) => messages.git.diff.generateCommitMessage,
+  );
   const showWorktreeApplyInUnstaged = showApplyWorktree && unstagedFiles.length > 0;
   const showWorktreeApplyInStaged =
     showApplyWorktree && unstagedFiles.length === 0 && stagedFiles.length > 0;
@@ -158,7 +162,9 @@ export function GitDiffModeContent({
                 }}
                 disabled={initGitRepoLoading || gitRootScanLoading}
               >
-                {initGitRepoLoading ? "Initializing..." : "Initialize Git"}
+                {initGitRepoLoading
+                  ? t((messages) => messages.git.init.initializing)
+                  : t((messages) => messages.git.init.initializeGit)}
               </button>
             </div>
           )}
@@ -169,10 +175,10 @@ export function GitDiffModeContent({
               onClick={onScanGitRoots}
               disabled={!onScanGitRoots || gitRootScanLoading || initGitRepoLoading}
             >
-              Scan workspace
+              {t((messages) => messages.git.diff.scanWorkspace)}
             </button>
             <label className="git-root-depth">
-              <span>Depth</span>
+              <span>{t((messages) => messages.git.diff.depth)}</span>
               <select
                 className="git-root-select"
                 value={gitRootScanDepth}
@@ -200,7 +206,7 @@ export function GitDiffModeContent({
                 }}
                 disabled={gitRootScanLoading || initGitRepoLoading}
               >
-                Pick folder
+                {t((messages) => messages.git.diff.pickFolder)}
               </button>
             )}
             {hasGitRoot && onClearGitRoot && (
@@ -210,18 +216,20 @@ export function GitDiffModeContent({
                 onClick={onClearGitRoot}
                 disabled={gitRootScanLoading || initGitRepoLoading}
               >
-                Use workspace root
+                {t((messages) => messages.git.diff.useWorkspaceRoot)}
               </button>
             )}
           </div>
           {gitRootScanLoading && (
-            <div className="diff-empty">Scanning for repositories...</div>
+            <div className="diff-empty">{t((messages) => messages.git.diff.scanning)}</div>
           )}
           {!gitRootScanLoading &&
             !gitRootScanError &&
             gitRootScanHasScanned &&
             gitRootCandidates.length === 0 && (
-              <div className="diff-empty">No repositories found.</div>
+              <div className="diff-empty">
+                {t((messages) => messages.git.diff.noRepositoriesFound)}
+              </div>
             )}
           {gitRootCandidates.length > 0 && (
             <div className="git-root-list">
@@ -236,7 +244,11 @@ export function GitDiffModeContent({
                     onClick={() => onSelectGitRoot?.(path)}
                   >
                     <span className="git-root-path">{path}</span>
-                    {isActive && <span className="git-root-tag">Active</span>}
+                    {isActive && (
+                      <span className="git-root-tag">
+                        {t((messages) => messages.git.diff.active)}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -249,7 +261,7 @@ export function GitDiffModeContent({
           <div className="commit-message-input-wrapper">
             <textarea
               className="commit-message-input"
-              placeholder="Commit message..."
+              placeholder={t((messages) => messages.git.diff.commitMessagePlaceholder)}
               value={commitMessage}
               onChange={(event) => onCommitMessageChange?.(event.target.value)}
               disabled={commitMessageLoading}
@@ -269,7 +281,7 @@ export function GitDiffModeContent({
               data-tooltip={generateCommitMessageTooltip}
               data-tooltip-placement="bottom"
               data-tooltip-align="end"
-              aria-label="Generate commit message"
+              aria-label={t((messages) => messages.git.diff.generateCommitMessage)}
             >
               {commitMessageLoading ? (
                 <MagicSparkleLoaderIcon className="commit-message-loader" />
@@ -296,14 +308,25 @@ export function GitDiffModeContent({
                 className="push-button-secondary"
                 onClick={() => void onPull?.()}
                 disabled={!onPull || pullLoading || syncLoading}
-                title={`Pull ${commitsBehind} commit${commitsBehind > 1 ? "s" : ""}`}
+                title={t((messages) => messages.git.diff.pullCommits, {
+                  count: commitsBehind,
+                  commit: t(
+                    commitsBehind === 1
+                      ? (innerMessages) => innerMessages.git.diff.commitOne
+                      : (innerMessages) => innerMessages.git.diff.commitOther,
+                  ),
+                })}
               >
                 {pullLoading ? (
                   <span className="commit-button-spinner" aria-hidden />
                 ) : (
                   <Download size={14} aria-hidden />
                 )}
-                <span>{pullLoading ? "Pulling..." : "Pull"}</span>
+                <span>
+                  {pullLoading
+                    ? t((messages) => messages.git.diff.pulling)
+                    : t((messages) => messages.git.diff.pull)}
+                </span>
                 <span className="push-count">{commitsBehind}</span>
               </button>
             )}
@@ -315,8 +338,15 @@ export function GitDiffModeContent({
                 disabled={!onPush || pushLoading || commitsBehind > 0}
                 title={
                   commitsBehind > 0
-                    ? "Remote is ahead. Pull first, or use Sync."
-                    : `Push ${commitsAhead} commit${commitsAhead > 1 ? "s" : ""}`
+                    ? t((messages) => messages.git.diff.remoteAhead)
+                    : t((messages) => messages.git.diff.pushCommits, {
+                        count: commitsAhead,
+                        commit: t(
+                          commitsAhead === 1
+                            ? (innerMessages) => innerMessages.git.diff.commitOne
+                            : (innerMessages) => innerMessages.git.diff.commitOther,
+                        ),
+                      })
                 }
               >
                 {pushLoading ? (
@@ -324,7 +354,7 @@ export function GitDiffModeContent({
                 ) : (
                   <Upload size={14} aria-hidden />
                 )}
-                <span>Push</span>
+                <span>{t((messages) => messages.git.diff.push)}</span>
                 <span className="push-count">{commitsAhead}</span>
               </button>
             )}
@@ -335,14 +365,18 @@ export function GitDiffModeContent({
               className="push-button-secondary"
               onClick={() => void onSync?.()}
               disabled={!onSync || syncLoading || pullLoading}
-              title="Pull latest changes and push your local commits"
+              title={t((messages) => messages.git.diff.syncTitle)}
             >
               {syncLoading ? (
                 <span className="commit-button-spinner" aria-hidden />
               ) : (
                 <RotateCcw size={14} aria-hidden />
               )}
-              <span>{syncLoading ? "Syncing..." : "Sync (pull then push)"}</span>
+              <span>
+                {syncLoading
+                  ? t((messages) => messages.git.diff.syncing)
+                  : t((messages) => messages.git.diff.syncPullThenPush)}
+              </span>
             </button>
           )}
         </div>
@@ -351,12 +385,16 @@ export function GitDiffModeContent({
         !stagedFiles.length &&
         !unstagedFiles.length &&
         commitsAhead === 0 &&
-        commitsBehind === 0 && <div className="diff-empty">No changes detected.</div>}
+        commitsBehind === 0 && (
+          <div className="diff-empty">
+            {t((messages) => messages.git.diff.noChangesDetected)}
+          </div>
+        )}
       {(stagedFiles.length > 0 || unstagedFiles.length > 0) && (
         <>
           {stagedFiles.length > 0 && (
             <DiffSection
-              title="Staged"
+              title={t((messages) => messages.git.diff.staged)}
               files={stagedFiles}
               section="staged"
               selectedFiles={selectedFiles}
@@ -376,7 +414,7 @@ export function GitDiffModeContent({
           )}
           {unstagedFiles.length > 0 && (
             <DiffSection
-              title="Unstaged"
+              title={t((messages) => messages.git.diff.unstaged)}
               files={unstagedFiles}
               section="unstaged"
               selectedFiles={selectedFiles}

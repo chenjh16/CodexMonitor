@@ -13,6 +13,7 @@ import { PopoverSurface } from "../../design-system/components/popover/PopoverPr
 import { ReviewInlinePrompt } from "./ReviewInlinePrompt";
 import type { ReviewPromptState, ReviewPromptStep } from "../../threads/hooks/useReviewPrompt";
 import { getFileTypeIconUrl } from "../../../utils/fileTypeIcons";
+import { useTranslation } from "@/i18n";
 
 type ComposerSuggestionsPopoverProps = {
   highlightIndex: number;
@@ -115,6 +116,7 @@ export function ComposerSuggestionsPopover({
   suggestionsOpen,
   suggestionsStyle,
 }: ComposerSuggestionsPopoverProps) {
+  const { t } = useTranslation();
   const reviewPromptOpen = Boolean(reviewPrompt);
   const suggestionsCount = suggestions.length;
 
@@ -205,10 +207,24 @@ export function ComposerSuggestionsPopover({
           const title = fileSuggestion ? fileTitle(item.label) : item.label;
           const description = fileSuggestion ? item.label : item.description;
           const fileTypeIconUrl = fileSuggestion ? getFileTypeIconUrl(item.label) : null;
+          const groupLabel =
+            item.group === "Files"
+              ? t((messages) => messages.composer.autocomplete.groups.files)
+              : item.group === "Skills"
+                ? t((messages) => messages.composer.autocomplete.groups.skills)
+                : item.group === "Apps"
+                  ? t((messages) => messages.composer.autocomplete.groups.apps)
+                  : item.group === "Slash"
+                    ? t((messages) => messages.composer.autocomplete.groups.slash)
+                    : item.group === "Prompts"
+                      ? t((messages) => messages.composer.autocomplete.groups.prompts)
+                      : item.group;
 
           return (
             <div key={item.id}>
-              {showGroup && <div className="composer-suggestion-section">{item.group}</div>}
+              {showGroup && (
+                <div className="composer-suggestion-section">{groupLabel}</div>
+              )}
               <button
                 type="button"
                 className={`composer-suggestion${index === highlightIndex ? " is-active" : ""}`}

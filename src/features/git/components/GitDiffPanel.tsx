@@ -5,6 +5,7 @@ import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { useTranslation } from "@/i18n";
 import FileText from "lucide-react/dist/esm/icons/file-text";
 import GitBranch from "lucide-react/dist/esm/icons/git-branch";
 import ScrollText from "lucide-react/dist/esm/icons/scroll-text";
@@ -233,6 +234,7 @@ export function GitDiffPanel({
   syncError = null,
   commitsAhead = 0,
 }: GitDiffPanelProps) {
+  const { t } = useTranslation();
   const [dismissedErrorSignatures, setDismissedErrorSignatures] = useState<Set<string>>(
     new Set(),
   );
@@ -268,8 +270,10 @@ export function GitDiffPanel({
     if (!pushNeedsSync) {
       return pushError;
     }
-    return `Remote has new commits. Sync (pull then push) before retrying.\n\n${pushError}`;
-  }, [pushError, pushNeedsSync]);
+    return t((messages) => messages.git.diff.remoteHasNewCommits, {
+      error: pushError,
+    });
+  }, [pushError, pushNeedsSync, t]);
 
   const handleSyncFromError = useCallback(() => {
     void _onSync?.();
@@ -280,12 +284,14 @@ export function GitDiffPanel({
       return null;
     }
     return {
-      label: _syncLoading ? "Syncing..." : "Sync (pull then push)",
+      label: _syncLoading
+        ? t((messages) => messages.git.diff.syncing)
+        : t((messages) => messages.git.diff.syncPullThenPush),
       onAction: handleSyncFromError,
       disabled: _syncLoading,
       loading: _syncLoading,
     };
-  }, [pushNeedsSync, _onSync, _syncLoading, handleSyncFromError]);
+  }, [pushNeedsSync, _onSync, _syncLoading, handleSyncFromError, t]);
 
   const githubBaseUrl = useMemo(() => getGitHubBaseUrl(gitRemoteUrl), [gitRemoteUrl]);
 
@@ -295,7 +301,7 @@ export function GitDiffPanel({
       event.stopPropagation();
 
       const copyItem = await MenuItem.new({
-        text: "Copy SHA",
+        text: t((messages) => messages.git.diff.copySha),
         action: async () => {
           await navigator.clipboard.writeText(entry.sha);
         },
@@ -304,7 +310,7 @@ export function GitDiffPanel({
       const items = [copyItem];
       if (githubBaseUrl) {
         const openItem = await MenuItem.new({
-          text: "Open on GitHub",
+          text: t((messages) => messages.git.diff.openOnGithub),
           action: async () => {
             await openUrl(`${githubBaseUrl}/commit/${entry.sha}`);
           },
@@ -317,7 +323,7 @@ export function GitDiffPanel({
       const position = new LogicalPosition(event.clientX, event.clientY);
       await menu.popup(position, window);
     },
-    [githubBaseUrl],
+    [githubBaseUrl, t],
   );
 
   const showPullRequestMenu = useCallback(
@@ -326,7 +332,7 @@ export function GitDiffPanel({
       event.stopPropagation();
 
       const openItem = await MenuItem.new({
-        text: "Open on GitHub",
+        text: t((messages) => messages.git.diff.openOnGithub),
         action: async () => {
           await openUrl(pullRequest.url);
         },
@@ -337,7 +343,7 @@ export function GitDiffPanel({
       const position = new LogicalPosition(event.clientX, event.clientY);
       await menu.popup(position, window);
     },
-    [],
+    [t],
   );
 
   const discardFiles = useCallback(
@@ -349,12 +355,22 @@ export function GitDiffPanel({
       const isSingle = paths.length === 1;
       const previewLimit = 6;
       const preview = paths.slice(0, previewLimit).join("\n");
-      const more = paths.length > previewLimit ? `\n… and ${paths.length - previewLimit} more` : "";
+      const more =
+        paths.length > previewLimit
+          ? t((messages) => messages.git.diff.andMore, {
+              count: paths.length - previewLimit,
+            })
+          : "";
       const message = isSingle
-        ? `Discard changes in:\n\n${paths[0]}\n\nThis cannot be undone.`
-        : `Discard changes in these files?\n\n${preview}${more}\n\nThis cannot be undone.`;
+        ? t((messages) => messages.git.diff.discardSinglePrompt, {
+            path: paths[0],
+          })
+        : t((messages) => messages.git.diff.discardMultiplePrompt, {
+            preview,
+            more,
+          });
       const confirmed = await ask(message, {
-        title: "Discard changes",
+        title: t((messages) => messages.git.diff.discardTitle),
         kind: "warning",
       });
       if (!confirmed) {
@@ -365,7 +381,7 @@ export function GitDiffPanel({
         await onRevertFile(path);
       }
     },
-    [onRevertFile],
+    [onRevertFile, t],
   );
 
   const discardFile = useCallback(
@@ -392,7 +408,6 @@ export function GitDiffPanel({
       }
 
       const fileCount = targetPaths.length;
-      const plural = fileCount > 1 ? "s" : "";
       const countSuffix = fileCount > 1 ? ` (${fileCount})` : "";
       const normalizedRoot = resolveRootPath(gitRoot, workspacePath);
       const inferredRoot =
@@ -414,7 +429,9 @@ export function GitDiffPanel({
       if (stagedPaths.length > 0 && onUnstageFile) {
         items.push(
           await MenuItem.new({
-            text: `Unstage file${stagedPaths.length > 1 ? `s (${stagedPaths.length})` : ""}`,
+            text: t((messages) => messages.git.diff.unstageFileMenu, {
+              suffix: stagedPaths.length > 1 ? ` (${stagedPaths.length})` : "",
+            }),
             action: async () => {
               for (const stagedPath of stagedPaths) {
                 await onUnstageFile(stagedPath);
@@ -427,7 +444,9 @@ export function GitDiffPanel({
       if (unstagedPaths.length > 0 && onStageFile) {
         items.push(
           await MenuItem.new({
-            text: `Stage file${unstagedPaths.length > 1 ? `s (${unstagedPaths.length})` : ""}`,
+            text: t((messages) => messages.git.diff.stageFileMenu, {
+              suffix: unstagedPaths.length > 1 ? ` (${unstagedPaths.length})` : "",
+            }),
             action: async () => {
               for (const unstagedPath of unstagedPaths) {
                 await onStageFile(unstagedPath);
@@ -449,13 +468,17 @@ export function GitDiffPanel({
 
         items.push(
           await MenuItem.new({
-            text: `Show in ${fileManagerLabel}`,
+            text: t((messages) => messages.git.diff.showInFileManager, {
+              fileManager: fileManagerLabel,
+            }),
             action: async () => {
               try {
                 if (!resolvedRoot && !isAbsolutePathForPlatform(absolutePath)) {
                   pushErrorToast({
-                    title: `Couldn't show file in ${fileManagerLabel}`,
-                    message: "Select a git root first.",
+                    title: t((messages) => messages.git.diff.couldntShowFile, {
+                      fileManager: fileManagerLabel,
+                    }),
+                    message: t((messages) => messages.git.diff.selectGitRootFirst),
                   });
                   return;
                 }
@@ -464,7 +487,9 @@ export function GitDiffPanel({
               } catch (menuError) {
                 const message = menuError instanceof Error ? menuError.message : String(menuError);
                 pushErrorToast({
-                  title: `Couldn't show file in ${fileManagerLabel}`,
+                  title: t((messages) => messages.git.diff.couldntShowFile, {
+                    fileManager: fileManagerLabel,
+                  }),
                   message,
                 });
                 console.warn("Failed to reveal file", {
@@ -478,13 +503,13 @@ export function GitDiffPanel({
 
         items.push(
           await MenuItem.new({
-            text: "Copy file name",
+            text: t((messages) => messages.git.diff.copyFileName),
             action: async () => {
               await navigator.clipboard.writeText(fileName);
             },
           }),
           await MenuItem.new({
-            text: "Copy file path",
+            text: t((messages) => messages.git.diff.copyFilePath),
             action: async () => {
               await navigator.clipboard.writeText(projectRelativePath);
             },
@@ -495,7 +520,9 @@ export function GitDiffPanel({
       if (onRevertFile) {
         items.push(
           await MenuItem.new({
-            text: `Discard change${plural}${countSuffix}`,
+            text: t((messages) => messages.git.diff.discardChangeMenu, {
+              suffix: countSuffix,
+            }),
             action: async () => {
               await discardFiles(targetPaths);
             },
@@ -523,17 +550,32 @@ export function GitDiffPanel({
       discardFiles,
       gitRoot,
       gitRootCandidates,
+      t,
       workspacePath,
     ],
   );
 
   const logCountLabel = logTotal
-    ? `${logTotal} commit${logTotal === 1 ? "" : "s"}`
+    ? t(
+        logTotal === 1
+          ? (messages) => messages.git.diff.commitCountOne
+          : (messages) => messages.git.diff.commitCountOther,
+        { count: logTotal },
+      )
     : logEntries.length
-      ? `${logEntries.length} commit${logEntries.length === 1 ? "" : "s"}`
-      : "No commits";
-  const logSyncLabel = logUpstream ? `↑${logAhead} ↓${logBehind}` : "No upstream configured";
-  const logUpstreamLabel = logUpstream ? `Upstream ${logUpstream}` : "";
+      ? t(
+          logEntries.length === 1
+            ? (messages) => messages.git.diff.commitCountOne
+            : (messages) => messages.git.diff.commitCountOther,
+          { count: logEntries.length },
+        )
+      : t((messages) => messages.git.diff.noCommits);
+  const logSyncLabel = logUpstream
+    ? `↑${logAhead} ↓${logBehind}`
+    : t((messages) => messages.git.diff.noUpstreamConfigured);
+  const logUpstreamLabel = logUpstream
+    ? t((messages) => messages.git.diff.upstream, { upstream: logUpstream })
+    : "";
   const showAheadSection = Boolean(logUpstream && logAhead > 0);
   const showBehindSection = Boolean(logUpstream && logBehind > 0);
   const hasDiffTotals = totalAdditions > 0 || totalDeletions > 0;
@@ -541,7 +583,10 @@ export function GitDiffPanel({
     (total, group) => total + group.edits.length,
     0,
   );
-  const perFileDiffStatusLabel = `${perFileDiffGroups.length} files · ${perFileEditCount} edits`;
+  const perFileDiffStatusLabel = t((messages) => messages.git.diff.filesEdits, {
+    files: perFileDiffGroups.length,
+    edits: perFileEditCount,
+  });
   const diffTotalsLabel = `+${totalAdditions} / -${totalDeletions}`;
   const diffStatusLabel = hasDiffTotals
     ? [logUpstream ? logSyncLabel : null, diffTotalsLabel].filter(Boolean).join(" · ")
@@ -643,7 +688,11 @@ export function GitDiffPanel({
       onFilePanelModeChange={onFilePanelModeChange}
       headerClassName="git-panel-header"
       headerRight={
-        <div className="git-panel-actions" role="group" aria-label="Git panel">
+        <div
+          className="git-panel-actions"
+          role="group"
+          aria-label={t((messages) => messages.git.diff.gitPanel)}
+        >
           <div className="git-panel-select">
             <span className="git-panel-select-icon" aria-hidden>
               <ModeIcon />
@@ -652,13 +701,13 @@ export function GitDiffPanel({
               className="git-panel-select-input"
               value={mode}
               onChange={(event) => onModeChange(event.target.value as GitDiffPanelProps["mode"])}
-              aria-label="Git panel view"
+              aria-label={t((messages) => messages.git.diff.gitPanelView)}
             >
-              <option value="diff">Diff</option>
-              <option value="perFile">Agent edits</option>
-              <option value="log">Log</option>
-              <option value="issues">Issues</option>
-              <option value="prs">PRs</option>
+              <option value="diff">{t((messages) => messages.git.diff.diffMode)}</option>
+              <option value="perFile">{t((messages) => messages.git.diff.agentEdits)}</option>
+              <option value="log">{t((messages) => messages.git.diff.log)}</option>
+              <option value="issues">{t((messages) => messages.git.diff.issues)}</option>
+              <option value="prs">{t((messages) => messages.git.diff.prs)}</option>
             </select>
           </div>
         </div>

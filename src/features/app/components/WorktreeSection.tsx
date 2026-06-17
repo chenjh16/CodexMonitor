@@ -7,6 +7,7 @@ import { ThreadList } from "./ThreadList";
 import { ThreadLoading } from "./ThreadLoading";
 import { WorktreeCard } from "./WorktreeCard";
 import { getVisibleThreadListState } from "./threadSearchUtils";
+import { useTranslation } from "@/i18n";
 
 type ThreadRowsResult = {
   pinnedRows: Array<{ thread: ThreadSummary; depth: number }>;
@@ -87,13 +88,16 @@ export function WorktreeSection({
   onLoadOlderThreads,
   searchQuery = "",
   isSearchActive = false,
-  sectionLabel = "Worktrees",
+  sectionLabel,
   sectionIcon,
   className,
 }: WorktreeSectionProps) {
+  const { t } = useTranslation();
   if (!worktrees.length) {
     return null;
   }
+  const resolvedSectionLabel =
+    sectionLabel ?? t((messages) => messages.sidebar.workspace.worktrees);
 
   return (
     <div className={`worktree-section${className ? ` ${className}` : ""}`}>
@@ -102,7 +106,7 @@ export function WorktreeSection({
           <span className="worktree-header-icon-wrap">
             {sectionIcon ?? <Layers className="worktree-header-icon" aria-hidden />}
           </span>
-          <span>{sectionLabel}</span>
+          <span>{resolvedSectionLabel}</span>
         </span>
         <span className="worktree-header-count">{worktrees.length}</span>
       </div>

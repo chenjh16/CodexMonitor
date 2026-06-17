@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { pushErrorToast } from "@/services/toasts";
+import { useTranslation } from "@/i18n";
 import type {
   AccessMode,
   AppMention,
@@ -286,6 +287,7 @@ export function useThreadSelectionHandlersOrchestration({
   setSelectedCodexArgsOverride,
   persistThreadCodexParams,
 }: UseThreadSelectionHandlersOrchestrationParams) {
+  const { t } = useTranslation();
   const handleSelectModel = useCallback(
     (id: string | null) => {
       setSelectedModelId(id);
@@ -368,14 +370,14 @@ export function useThreadSelectionHandlersOrchestration({
       const next = normalizeCodexArgsInput(value);
       if (next && getIgnoredCodexArgsFlagsMetadata(next).hasIgnoredFlags) {
         pushErrorToast({
-          title: "Some codex args are ignored",
-          message: "Selected flags are ignored for per-thread overrides.",
+          title: t((messages) => messages.threads.errors.ignoredCodexArgsTitle),
+          message: t((messages) => messages.threads.errors.ignoredCodexArgsMessage),
         });
       }
       setSelectedCodexArgsOverride?.(next);
       persistThreadCodexParams({ codexArgsOverride: next });
     },
-    [persistThreadCodexParams, setSelectedCodexArgsOverride],
+    [persistThreadCodexParams, setSelectedCodexArgsOverride, t],
   );
 
   return {

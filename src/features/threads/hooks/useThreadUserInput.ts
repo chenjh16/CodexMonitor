@@ -7,9 +7,11 @@ import type {
 } from "@/types";
 import { respondToUserInputRequest } from "@services/tauri";
 import type { ThreadAction } from "./useThreadsReducer";
+import { createTranslator, type Translator } from "@/i18n";
 
 type UseThreadUserInputOptions = {
   dispatch: Dispatch<ThreadAction>;
+  t?: Translator;
 };
 
 function asString(value: unknown) {
@@ -19,6 +21,7 @@ function asString(value: unknown) {
 function buildUserInputConversationItem(
   request: RequestUserInputRequest,
   response: RequestUserInputResponse,
+  t?: Translator,
 ): Extract<ConversationItem, { kind: "userInput" }> {
   const threadId = asString(request.params.thread_id).trim();
   const turnId = asString(request.params.turn_id).trim();
@@ -55,10 +58,11 @@ function buildUserInputConversationItem(
     });
   const entries = [...questions, ...extra];
   if (!entries.length) {
+    const translator = t ?? createTranslator("system").t;
     entries.push({
       id: "user-input",
       header: "",
-      question: "Input requested",
+      question: translator((messages) => messages.messages.rows.inputRequested),
       answers: [],
     });
   }
@@ -84,7 +88,7 @@ function buildUserInputConversationItem(
   };
 }
 
-export function useThreadUserInput({ dispatch }: UseThreadUserInputOptions) {
+export function useThreadUserInput({ dispatch, t }: UseThreadUserInputOptions) {
   const handleUserInputSubmit = useCallback(
     async (request: RequestUserInputRequest, response: RequestUserInputResponse) => {
       await respondToUserInputRequest(
@@ -92,7 +96,7 @@ export function useThreadUserInput({ dispatch }: UseThreadUserInputOptions) {
         request.request_id,
         response.answers,
       );
-      const item = buildUserInputConversationItem(request, response);
+      const item = buildUserInputConversationItem(request, response, t);
       dispatch({
         type: "upsertItem",
         workspaceId: request.workspace_id,
@@ -105,7 +109,7 @@ export function useThreadUserInput({ dispatch }: UseThreadUserInputOptions) {
         workspaceId: request.workspace_id,
       });
     },
-    [dispatch],
+    [dispatch, t],
   );
 
   return { handleUserInputSubmit };

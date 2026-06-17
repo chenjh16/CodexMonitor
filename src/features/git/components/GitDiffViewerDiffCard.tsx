@@ -7,6 +7,7 @@ import {
 } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
 import RotateCcw from "lucide-react/dist/esm/icons/rotate-ccw";
+import { useTranslation } from "@/i18n";
 import type {
   PullRequestReviewAction,
   PullRequestReviewIntent,
@@ -116,6 +117,7 @@ export const DiffCard = memo(function DiffCard({
   pullRequestReviewLaunching = false,
   pullRequestReviewThreadId = null,
 }: DiffCardProps) {
+  const { t } = useTranslation();
   const displayPath = entry.displayPath ?? entry.path;
   const { name: fileName, dir } = useMemo(
     () => splitPath(displayPath),
@@ -151,13 +153,13 @@ export const DiffCard = memo(function DiffCard({
 
   const placeholder = useMemo(() => {
     if (isLoading) {
-      return "Loading diff...";
+      return t((messages) => messages.git.diff.loadingDiff);
     }
     if (ignoreWhitespaceChanges && !entry.diff.trim()) {
-      return "No non-whitespace changes.";
+      return t((messages) => messages.git.diff.noNonWhitespaceChanges);
     }
-    return "Diff unavailable.";
-  }, [entry.diff, ignoreWhitespaceChanges, isLoading]);
+    return t((messages) => messages.git.diff.diffUnavailable);
+  }, [entry.diff, ignoreWhitespaceChanges, isLoading, t]);
 
   const parsedLines = useMemo(() => {
     const parsed = parseDiff(entry.diff);
@@ -208,11 +210,11 @@ export const DiffCard = memo(function DiffCard({
           {displayDir && <span className="diff-viewer-dir">{displayDir}</span>}
         </span>
         {showRevert && (
-          <button
-            type="button"
-            className="diff-viewer-header-action diff-viewer-header-action--discard"
-            title="Discard changes in this file"
-            aria-label="Discard changes in this file"
+            <button
+              type="button"
+              className="diff-viewer-header-action diff-viewer-header-action--discard"
+              title={t((messages) => messages.git.diff.discardFileTitle)}
+              aria-label={t((messages) => messages.git.diff.discardFileTitle)}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -224,7 +226,11 @@ export const DiffCard = memo(function DiffCard({
         )}
       </div>
       {useInteractiveDiff && selectedLines && reviewActions.length > 0 ? (
-        <div className="diff-viewer-review-actions" role="toolbar" aria-label="PR selection actions">
+        <div
+          className="diff-viewer-review-actions"
+          role="toolbar"
+          aria-label={t((messages) => messages.git.diff.prSelectionActions)}
+        >
           {reviewActions.map((action) => (
             <button
               key={action.id}
@@ -267,8 +273,8 @@ export const DiffCard = memo(function DiffCard({
                     <button
                       type="button"
                       className="diff-viewer-line-action-button"
-                      aria-label="Ask for changes on hovered line"
-                      title="Ask for changes on this line"
+                      aria-label={t((messages) => messages.git.diff.askForLineChanges)}
+                      title={t((messages) => messages.git.diff.askForLineChangesTitle)}
                       onMouseDown={(event) => {
                         event.preventDefault();
                         event.stopPropagation();

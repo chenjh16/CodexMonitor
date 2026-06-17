@@ -4,6 +4,7 @@ import GitBranch from "lucide-react/dist/esm/icons/git-branch";
 import House from "lucide-react/dist/esm/icons/house";
 import MessagesSquare from "lucide-react/dist/esm/icons/messages-square";
 import TerminalSquare from "lucide-react/dist/esm/icons/terminal-square";
+import { useTranslation, type TranslationSelector } from "@/i18n";
 
 type TabKey = "home" | "projects" | "codex" | "git" | "log";
 
@@ -12,17 +13,19 @@ type TabBarProps = {
   onSelect: (tab: TabKey) => void;
 };
 
-const tabs: { id: TabKey; label: string; icon: ReactNode }[] = [
-  { id: "home", label: "Home", icon: <House className="tabbar-icon" /> },
-  { id: "projects", label: "Projects", icon: <FolderKanban className="tabbar-icon" /> },
-  { id: "codex", label: "Codex", icon: <MessagesSquare className="tabbar-icon" /> },
-  { id: "git", label: "Git", icon: <GitBranch className="tabbar-icon" /> },
-  { id: "log", label: "Log", icon: <TerminalSquare className="tabbar-icon" /> },
+const tabs: { id: TabKey; label: TranslationSelector; icon: ReactNode }[] = [
+  { id: "home", label: (messages) => messages.navigation.home, icon: <House className="tabbar-icon" /> },
+  { id: "projects", label: (messages) => messages.navigation.projects, icon: <FolderKanban className="tabbar-icon" /> },
+  { id: "codex", label: (messages) => messages.navigation.codex, icon: <MessagesSquare className="tabbar-icon" /> },
+  { id: "git", label: (messages) => messages.navigation.git, icon: <GitBranch className="tabbar-icon" /> },
+  { id: "log", label: (messages) => messages.navigation.log, icon: <TerminalSquare className="tabbar-icon" /> },
 ];
 
 export function TabBar({ activeTab, onSelect }: TabBarProps) {
+  const { t } = useTranslation();
+
   return (
-    <nav className="tabbar" aria-label="Primary">
+    <nav className="tabbar" aria-label={t((messages) => messages.navigation.primary)}>
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -32,7 +35,7 @@ export function TabBar({ activeTab, onSelect }: TabBarProps) {
           aria-current={activeTab === tab.id ? "page" : undefined}
         >
           {tab.icon}
-          <span className="tabbar-label">{tab.label}</span>
+          <span className="tabbar-label">{t(tab.label)}</span>
         </button>
       ))}
     </nav>

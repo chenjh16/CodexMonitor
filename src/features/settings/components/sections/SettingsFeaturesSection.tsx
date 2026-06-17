@@ -7,44 +7,59 @@ import {
 } from "@/features/design-system/components/settings/SettingsPrimitives";
 import type { SettingsFeaturesSectionProps } from "@settings/hooks/useSettingsFeaturesSection";
 import { fileManagerName, openInFileManagerLabel } from "@utils/platformPaths";
+import { useTranslation, type TranslationSelector, type Translator } from "@/i18n";
 
-const FEATURE_DESCRIPTION_FALLBACKS: Record<string, string> = {
-  undo: "Create a ghost commit at each turn.",
-  shell_tool: "Enable the default shell tool.",
-  unified_exec: "Use the single unified PTY-backed exec tool.",
-  shell_snapshot: "Enable shell snapshotting.",
-  js_repl: "Enable JavaScript REPL tools backed by a persistent Node kernel.",
-  js_repl_tools_only: "Only expose js_repl tools directly to the model.",
-  web_search_request: "Deprecated. Use top-level web_search instead.",
-  web_search_cached: "Deprecated. Use top-level web_search instead.",
-  search_tool: "Removed legacy search flag kept for backward compatibility.",
-  runtime_metrics: "Enable runtime metrics snapshots via a manual reader.",
-  sqlite: "Persist rollout metadata to a local SQLite database.",
-  memory_tool: "Enable startup memory extraction and memory consolidation.",
-  child_agents_md: "Append additional AGENTS.md guidance to user instructions.",
-  apply_patch_freeform: "Include the freeform apply_patch tool.",
-  use_linux_sandbox_bwrap: "Use the bubblewrap-based Linux sandbox pipeline.",
-  request_rule: "Allow approval requests and exec rule proposals.",
-  experimental_windows_sandbox:
-    "Removed Windows sandbox flag kept for backward compatibility.",
-  elevated_windows_sandbox:
-    "Removed elevated Windows sandbox flag kept for backward compatibility.",
-  remote_models: "Refresh remote models before AppReady.",
-  powershell_utf8: "Enforce UTF-8 output in PowerShell.",
-  enable_request_compression:
-    "Compress streaming request bodies sent to codex-backend.",
-  apps: "Enable ChatGPT Apps integration.",
-  apps_mcp_gateway: "Route Apps MCP calls through the configured gateway.",
-  skill_mcp_dependency_install:
-    "Allow prompting and installing missing MCP dependencies.",
-  skill_env_var_dependency_prompt:
-    "Prompt for missing skill environment variable dependencies.",
-  steer: "Enable turn steering capability when supported by Codex.",
-  collaboration_modes: "Enable collaboration mode presets.",
-  personality: "Enable personality selection.",
-  responses_websockets:
-    "Use Responses API WebSocket transport for OpenAI by default.",
-  responses_websockets_v2: "Enable Responses API WebSocket v2 mode.",
+const FEATURE_DESCRIPTION_FALLBACKS: Record<string, TranslationSelector> = {
+  undo: (messages) => messages.settings.featuresSection.fallbacks.undo,
+  shell_tool: (messages) => messages.settings.featuresSection.fallbacks.shellTool,
+  unified_exec: (messages) =>
+    messages.settings.featuresSection.fallbacks.unifiedExec,
+  shell_snapshot: (messages) =>
+    messages.settings.featuresSection.fallbacks.shellSnapshot,
+  js_repl: (messages) => messages.settings.featuresSection.fallbacks.jsRepl,
+  js_repl_tools_only: (messages) =>
+    messages.settings.featuresSection.fallbacks.jsReplToolsOnly,
+  web_search_request: (messages) =>
+    messages.settings.featuresSection.fallbacks.webSearchRequest,
+  web_search_cached: (messages) =>
+    messages.settings.featuresSection.fallbacks.webSearchCached,
+  search_tool: (messages) => messages.settings.featuresSection.fallbacks.searchTool,
+  runtime_metrics: (messages) =>
+    messages.settings.featuresSection.fallbacks.runtimeMetrics,
+  sqlite: (messages) => messages.settings.featuresSection.fallbacks.sqlite,
+  memory_tool: (messages) => messages.settings.featuresSection.fallbacks.memoryTool,
+  child_agents_md: (messages) =>
+    messages.settings.featuresSection.fallbacks.childAgentsMd,
+  apply_patch_freeform: (messages) =>
+    messages.settings.featuresSection.fallbacks.applyPatchFreeform,
+  use_linux_sandbox_bwrap: (messages) =>
+    messages.settings.featuresSection.fallbacks.useLinuxSandboxBwrap,
+  request_rule: (messages) => messages.settings.featuresSection.fallbacks.requestRule,
+  experimental_windows_sandbox: (messages) =>
+    messages.settings.featuresSection.fallbacks.experimentalWindowsSandbox,
+  elevated_windows_sandbox: (messages) =>
+    messages.settings.featuresSection.fallbacks.elevatedWindowsSandbox,
+  remote_models: (messages) =>
+    messages.settings.featuresSection.fallbacks.remoteModels,
+  powershell_utf8: (messages) =>
+    messages.settings.featuresSection.fallbacks.powershellUtf8,
+  enable_request_compression: (messages) =>
+    messages.settings.featuresSection.fallbacks.enableRequestCompression,
+  apps: (messages) => messages.settings.featuresSection.fallbacks.apps,
+  apps_mcp_gateway: (messages) =>
+    messages.settings.featuresSection.fallbacks.appsMcpGateway,
+  skill_mcp_dependency_install: (messages) =>
+    messages.settings.featuresSection.fallbacks.skillMcpDependencyInstall,
+  skill_env_var_dependency_prompt: (messages) =>
+    messages.settings.featuresSection.fallbacks.skillEnvVarDependencyPrompt,
+  steer: (messages) => messages.settings.featuresSection.fallbacks.steer,
+  collaboration_modes: (messages) =>
+    messages.settings.featuresSection.fallbacks.collaborationModes,
+  personality: (messages) => messages.settings.featuresSection.fallbacks.personality,
+  responses_websockets: (messages) =>
+    messages.settings.featuresSection.fallbacks.responsesWebsockets,
+  responses_websockets_v2: (messages) =>
+    messages.settings.featuresSection.fallbacks.responsesWebsocketsV2,
 };
 
 function formatFeatureLabel(feature: CodexFeature): string {
@@ -59,7 +74,7 @@ function formatFeatureLabel(feature: CodexFeature): string {
     .join(" ");
 }
 
-function featureSubtitle(feature: CodexFeature): string {
+function featureSubtitle(feature: CodexFeature, t: Translator): string {
   if (feature.description?.trim()) {
     return feature.description;
   }
@@ -68,15 +83,17 @@ function featureSubtitle(feature: CodexFeature): string {
   }
   const fallbackDescription = FEATURE_DESCRIPTION_FALLBACKS[feature.name];
   if (fallbackDescription) {
-    return fallbackDescription;
+    return t(fallbackDescription);
   }
   if (feature.stage === "deprecated") {
-    return "Deprecated feature flag.";
+    return t((messages) => messages.settings.featuresSection.deprecatedFallback);
   }
   if (feature.stage === "removed") {
-    return "Legacy feature flag kept for backward compatibility.";
+    return t((messages) => messages.settings.featuresSection.removedFallback);
   }
-  return `Feature key: features.${feature.name}`;
+  return t((messages) => messages.settings.featuresSection.featureKey, {
+    name: feature.name,
+  });
 }
 
 export function SettingsFeaturesSection({
@@ -93,14 +110,18 @@ export function SettingsFeaturesSection({
   onToggleCodexFeature,
   onUpdateAppSettings,
 }: SettingsFeaturesSectionProps) {
+  const { t } = useTranslation();
+
   return (
     <SettingsSection
-      title="Features"
-      subtitle="Manage stable and experimental Codex features."
+      title={t((messages) => messages.settings.featuresSection.title)}
+      subtitle={t((messages) => messages.settings.featuresSection.subtitle)}
     >
       <SettingsToggleRow
-        title="Config file"
-        subtitle={`Open the Codex config in ${fileManagerName()}.`}
+        title={t((messages) => messages.settings.featuresSection.configFile)}
+        subtitle={t((messages) => messages.settings.featuresSection.openConfigSubtitle, {
+          fileManager: fileManagerName(),
+        })}
       >
         <button type="button" className="ghost" onClick={onOpenConfig}>
           {openInFileManagerLabel()}
@@ -108,15 +129,16 @@ export function SettingsFeaturesSection({
       </SettingsToggleRow>
       {openConfigError && <div className="settings-help">{openConfigError}</div>}
       <SettingsSubsection
-        title="Stable Features"
-        subtitle="Production-ready features enabled by default."
+        title={t((messages) => messages.settings.featuresSection.stableFeatures)}
+        subtitle={t(
+          (messages) => messages.settings.featuresSection.stableFeaturesSubtitle,
+        )}
       />
       <SettingsToggleRow
-        title="Personality"
+        title={t((messages) => messages.settings.featuresSection.personality)}
         subtitle={
           <>
-            Choose Codex communication style (writes top-level <code>personality</code> in
-            config.toml).
+            {t((messages) => messages.settings.featuresSection.personalitySubtitle)}
           </>
         }
       >
@@ -130,15 +152,19 @@ export function SettingsFeaturesSection({
               personality: event.target.value as (typeof appSettings)["personality"],
             })
           }
-          aria-label="Personality"
+          aria-label={t((messages) => messages.settings.featuresSection.personality)}
         >
-          <option value="friendly">Friendly</option>
-          <option value="pragmatic">Pragmatic</option>
+          <option value="friendly">
+            {t((messages) => messages.settings.featuresSection.friendly)}
+          </option>
+          <option value="pragmatic">
+            {t((messages) => messages.settings.featuresSection.pragmatic)}
+          </option>
         </select>
       </SettingsToggleRow>
       <SettingsToggleRow
-        title="Pause queued messages when a response is required"
-        subtitle="Keep queued messages paused while Codex is waiting for plan accept/changes or your answers."
+        title={t((messages) => messages.settings.featuresSection.pauseQueueTitle)}
+        subtitle={t((messages) => messages.settings.featuresSection.pauseQueueSubtitle)}
       >
         <SettingsToggleSwitch
           pressed={appSettings.pauseQueuedMessagesWhenResponseRequired}
@@ -155,7 +181,7 @@ export function SettingsFeaturesSection({
         <SettingsToggleRow
           key={feature.name}
           title={formatFeatureLabel(feature)}
-          subtitle={featureSubtitle(feature)}
+          subtitle={featureSubtitle(feature, t)}
         >
           <SettingsToggleSwitch
             pressed={feature.enabled}
@@ -168,17 +194,22 @@ export function SettingsFeaturesSection({
         !featuresLoading &&
         !featureError &&
         stableFeatures.length === 0 && (
-        <div className="settings-help">No stable feature flags returned by Codex.</div>
+        <div className="settings-help">
+          {t((messages) => messages.settings.featuresSection.noStableFlags)}
+        </div>
       )}
       <SettingsSubsection
-        title="Experimental Features"
-        subtitle="Preview and under-development features."
+        title={t((messages) => messages.settings.featuresSection.experimentalFeatures)}
+        subtitle={t(
+          (messages) =>
+            messages.settings.featuresSection.experimentalFeaturesSubtitle,
+        )}
       />
       {experimentalFeatures.map((feature) => (
         <SettingsToggleRow
           key={feature.name}
           title={formatFeatureLabel(feature)}
-          subtitle={featureSubtitle(feature)}
+          subtitle={featureSubtitle(feature, t)}
         >
           <SettingsToggleSwitch
             pressed={feature.enabled}
@@ -193,15 +224,17 @@ export function SettingsFeaturesSection({
         hasDynamicFeatureRows &&
         experimentalFeatures.length === 0 && (
           <div className="settings-help">
-            No preview or under-development feature flags returned by Codex.
+            {t((messages) => messages.settings.featuresSection.noExperimentalFlags)}
           </div>
         )}
       {featuresLoading && (
-        <div className="settings-help">Loading Codex feature flags...</div>
+        <div className="settings-help">
+          {t((messages) => messages.settings.featuresSection.loadingFlags)}
+        </div>
       )}
       {!hasFeatureWorkspace && !featuresLoading && (
         <div className="settings-help">
-          Connect a workspace to load Codex feature flags.
+          {t((messages) => messages.settings.featuresSection.connectWorkspace)}
         </div>
       )}
       {featureError && <div className="settings-help">{featureError}</div>}

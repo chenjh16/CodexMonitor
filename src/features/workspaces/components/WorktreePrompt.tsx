@@ -4,6 +4,7 @@ import type { BranchInfo } from "../../../types";
 import { ModalShell } from "../../design-system/components/modal/ModalShell";
 import { BranchList } from "../../git/components/BranchList";
 import { filterBranches } from "../../git/utils/branchSearch";
+import { useTranslation } from "@/i18n";
 
 type WorktreePromptProps = {
   workspaceName: string;
@@ -44,6 +45,7 @@ export function WorktreePrompt({
   isBusy = false,
   isSavingScript = false,
 }: WorktreePromptProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const branchContainerRef = useRef<HTMLDivElement | null>(null);
   const branchListRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +62,10 @@ export function WorktreePrompt({
     const query = !branchWasEdited && branchMenuOpen ? "" : branch;
     return filterBranches(branchSuggestions, query, { mode: "fuzzy", whenEmptyLimit: 8 });
   }, [branch, branchMenuOpen, branchSuggestions, branchWasEdited]);
+  const [copyAgentsBefore, copyAgentsAfter] = t(
+    (messages) => messages.workspacePrompts.worktree.copyAgentsMd,
+    { file: "__AGENTS_FILE__" },
+  ).split("__AGENTS_FILE__");
 
   useEffect(() => {
     if (!branchMenuOpen) {
@@ -105,26 +111,30 @@ export function WorktreePrompt({
   return (
     <ModalShell
       className="worktree-modal"
-      ariaLabel="New worktree agent"
+      ariaLabel={t((messages) => messages.workspacePrompts.worktree.title)}
       onBackdropClick={() => {
         if (!isBusy) {
           onCancel();
         }
       }}
     >
-      <div className="ds-modal-title worktree-modal-title">New worktree agent</div>
+      <div className="ds-modal-title worktree-modal-title">
+        {t((messages) => messages.workspacePrompts.worktree.title)}
+      </div>
       <div className="ds-modal-subtitle worktree-modal-subtitle">
-        Create a worktree under "{workspaceName}".
+        {t((messages) => messages.workspacePrompts.worktree.subtitle, {
+          workspaceName,
+        })}
       </div>
       <label className="ds-modal-label worktree-modal-label" htmlFor="worktree-name">
-        Name
+        {t((messages) => messages.workspacePrompts.worktree.name)}
       </label>
       <input
         id="worktree-name"
         ref={inputRef}
         className="ds-modal-input worktree-modal-input"
         value={name}
-        placeholder="(Optional)"
+        placeholder={t((messages) => messages.workspacePrompts.worktree.optional)}
         onChange={(event) => onNameChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -140,7 +150,7 @@ export function WorktreePrompt({
         }}
       />
       <label className="ds-modal-label worktree-modal-label" htmlFor="worktree-branch">
-        Branch name
+        {t((messages) => messages.workspacePrompts.worktree.branchName)}
       </label>
       <div
         className="worktree-modal-branch"
@@ -217,7 +227,9 @@ export function WorktreePrompt({
             selectedItemClassName="selected"
             emptyClassName="worktree-modal-branch-empty"
             emptyText={
-              branch.trim().length > 0 ? "No matching branches" : "No branches found"
+              branch.trim().length > 0
+                ? t((messages) => messages.workspacePrompts.worktree.noMatchingBranches)
+                : t((messages) => messages.workspacePrompts.worktree.noBranchesFound)
             }
             onMouseEnter={(index) => {
               setDidNavigateBranches(true);
@@ -237,21 +249,26 @@ export function WorktreePrompt({
           onChange={(event) => onCopyAgentsMdChange(event.target.checked)}
         />
         <label className="worktree-modal-checkbox-label" htmlFor="worktree-copy-agents">
-          Copy <code>AGENTS.md</code> into the worktree
+          {copyAgentsBefore}
+          <code>AGENTS.md</code>
+          {copyAgentsAfter}
         </label>
       </div>
       <div className="ds-modal-divider worktree-modal-divider" />
-      <div className="worktree-modal-section-title">Environment setup script</div>
+      <div className="worktree-modal-section-title">
+        {t((messages) => messages.workspacePrompts.worktree.setupScriptTitle)}
+      </div>
       <div className="worktree-modal-hint">
-        Stored on the project (Settings → Environments) and runs once in a dedicated
-        terminal after each new worktree is created.
+        {t((messages) => messages.workspacePrompts.worktree.setupScriptHint)}
       </div>
       <textarea
         id="worktree-setup-script"
         className="ds-modal-textarea worktree-modal-textarea"
         value={setupScript}
         onChange={(event) => onSetupScriptChange(event.target.value)}
-        placeholder="pnpm install"
+        placeholder={t(
+          (messages) => messages.workspacePrompts.worktree.setupScriptPlaceholder,
+        )}
         rows={4}
         disabled={isBusy || isSavingScript}
       />
@@ -264,7 +281,7 @@ export function WorktreePrompt({
           type="button"
           disabled={isBusy}
         >
-          Cancel
+          {t((messages) => messages.common.cancel)}
         </button>
         <button
           className="primary ds-modal-button worktree-modal-button"
@@ -272,7 +289,7 @@ export function WorktreePrompt({
           type="button"
           disabled={isBusy || branch.trim().length === 0}
         >
-          Create
+          {t((messages) => messages.common.create)}
         </button>
       </div>
     </ModalShell>

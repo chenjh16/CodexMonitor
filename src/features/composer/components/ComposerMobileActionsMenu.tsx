@@ -10,6 +10,7 @@ import {
   PopoverMenuItem,
   PopoverSurface,
 } from "../../design-system/components/popover/PopoverPrimitives";
+import { useTranslation } from "@/i18n";
 
 type ComposerMobileActionsMenuProps = {
   disabled: boolean;
@@ -46,6 +47,7 @@ export function ComposerMobileActionsMenu({
   setMobileActionsOpen,
   showDictationAction,
 }: ComposerMobileActionsMenuProps) {
+  const { t } = useTranslation();
   return (
     <div
       className={`composer-mobile-menu${mobileActionsOpen ? " is-open" : ""}`}
@@ -58,8 +60,8 @@ export function ComposerMobileActionsMenu({
         disabled={disabled}
         aria-expanded={mobileActionsOpen}
         aria-haspopup="menu"
-        aria-label="More actions"
-        title="More actions"
+        aria-label={t((messages) => messages.composer.moreActions)}
+        title={t((messages) => messages.composer.moreActions)}
       >
         <Plus size={14} aria-hidden />
       </button>
@@ -70,7 +72,7 @@ export function ComposerMobileActionsMenu({
             disabled={disabled || !onAddAttachment}
             icon={<ImagePlus size={14} />}
           >
-            Add image
+            {t((messages) => messages.composer.addImage)}
           </PopoverMenuItem>
           {onToggleExpand && (
             <PopoverMenuItem
@@ -80,7 +82,9 @@ export function ComposerMobileActionsMenu({
                 isExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />
               }
             >
-              {isExpanded ? "Collapse input" : "Expand input"}
+              {isExpanded
+                ? t((messages) => messages.composer.collapseInput)
+                : t((messages) => messages.composer.expandInput)}
             </PopoverMenuItem>
           )}
           {showDictationAction && (

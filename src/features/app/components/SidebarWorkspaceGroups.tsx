@@ -16,6 +16,7 @@ import { WorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceGroup } from "./WorkspaceGroup";
 import { WorktreeSection } from "./WorktreeSection";
 import { getVisibleThreadListState } from "./threadSearchUtils";
+import { countLabel, useTranslation } from "@/i18n";
 import type {
   SidebarWorkspaceAddMenuAnchor,
   ThreadRowsResult,
@@ -141,6 +142,7 @@ function SidebarWorkspaceEntry({
   onLoadOlderThreads,
   onToggleAddMenu,
 }: SidebarWorkspaceEntryProps) {
+  const { t } = useTranslation();
   if (cloneChildIds.has(workspace.id)) {
     return null;
   }
@@ -194,18 +196,31 @@ function SidebarWorkspaceEntry({
     !activeThreadId;
   const draftStatusClass =
     startingDraftThreadWorkspaceId === workspace.id ? "processing" : "ready";
+  const latestThreadTime = threads[0] ? getThreadTime(threads[0]) : null;
+  const conversationLabel = countLabel(
+    displayThreadRootCount,
+    (messages) => messages.sidebar.workspace.conversationOne,
+    (messages) => messages.sidebar.workspace.conversationOther,
+    t,
+  );
+  const workspaceSummary =
+    displayThreadRootCount > 0
+      ? t((messages) => messages.sidebar.workspace.summary, {
+          count: displayThreadRootCount,
+          conversation: conversationLabel,
+          updated: latestThreadTime
+            ? t((messages) => messages.sidebar.workspace.updatedPrefix, {
+                time: latestThreadTime,
+              })
+            : "",
+        })
+      : t((messages) => messages.sidebar.workspace.noConversations);
 
   return (
     <WorkspaceCard
       workspace={workspace}
       workspaceName={renderHighlightedName(workspace.name)}
-      summary={
-        displayThreadRootCount > 0
-          ? `${displayThreadRootCount} conversation${
-              displayThreadRootCount === 1 ? "" : "s"
-            }${threads[0] ? ` · Updated ${getThreadTime(threads[0])}` : ""}`
-          : "No conversations yet"
-      }
+      summary={workspaceSummary}
       isActive={workspace.id === activeWorkspaceId}
       isCollapsed={isCollapsed}
       addMenuOpen={addMenuOpen}
@@ -236,7 +251,7 @@ function SidebarWorkspaceEntry({
               }}
               icon={<Plus aria-hidden />}
             >
-              New agent
+              {t((messages) => messages.sidebar.addAgent.newAgent)}
             </PopoverMenuItem>
             <PopoverMenuItem
               className="workspace-add-option"
@@ -247,7 +262,7 @@ function SidebarWorkspaceEntry({
               }}
               icon={<GitBranch aria-hidden />}
             >
-              New worktree agent
+              {t((messages) => messages.sidebar.addAgent.newWorktreeAgent)}
             </PopoverMenuItem>
             <PopoverMenuItem
               className="workspace-add-option"
@@ -258,7 +273,7 @@ function SidebarWorkspaceEntry({
               }}
               icon={<Copy aria-hidden />}
             >
-              New clone agent
+              {t((messages) => messages.sidebar.addAgent.newCloneAgent)}
             </PopoverMenuItem>
           </PopoverSurface>,
           document.body,
@@ -279,7 +294,9 @@ function SidebarWorkspaceEntry({
           <span className={`thread-status ${draftStatusClass}`} aria-hidden />
           <div className="thread-content">
             <div className="thread-headline">
-              <span className="thread-name">New Agent</span>
+              <span className="thread-name">
+                {t((messages) => messages.sidebar.addAgent.newAgentDraft)}
+              </span>
             </div>
           </div>
         </div>
@@ -313,7 +330,7 @@ function SidebarWorkspaceEntry({
           onLoadOlderThreads={onLoadOlderThreads}
           searchQuery={normalizedQuery}
           isSearchActive={isSearchActive}
-          sectionLabel="Clone agents"
+          sectionLabel={t((messages) => messages.sidebar.workspace.cloneAgents)}
           sectionIcon={<Copy className="worktree-header-icon" aria-hidden />}
           className="clone-section"
         />
@@ -385,16 +402,20 @@ export function SidebarWorkspaceGroups({
   toggleGroupCollapse,
   ...entryProps
 }: SidebarWorkspaceGroupsProps) {
+  const { t } = useTranslation();
   return groups.map((group) => {
     const showGroupHeader = Boolean(group.id) || hasWorkspaceGroups;
     const toggleId = group.id ?? (showGroupHeader ? ungroupedCollapseId : null);
     const isGroupCollapsed = Boolean(toggleId && collapsedGroups.has(toggleId));
+    const groupName = group.id
+      ? group.name
+      : t((messages) => messages.settings.projects.ungrouped);
 
     return (
       <WorkspaceGroup
         key={group.id ?? "ungrouped"}
         toggleId={toggleId}
-        name={group.name}
+        name={groupName}
         showHeader={showGroupHeader}
         isCollapsed={isGroupCollapsed}
         onToggleCollapse={toggleGroupCollapse}

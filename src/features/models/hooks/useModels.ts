@@ -5,6 +5,7 @@ import {
   normalizeEffortValue,
   parseModelListResponse,
 } from "../utils/modelListResponse";
+import { useTranslation } from "@/i18n";
 
 type UseModelsOptions = {
   activeWorkspace: WorkspaceInfo | null;
@@ -13,8 +14,6 @@ type UseModelsOptions = {
   preferredEffort?: string | null;
   selectionKey?: string | null;
 };
-
-const CONFIG_MODEL_DESCRIPTION = "Configured in CODEX_HOME/config.toml";
 
 const findModelByIdOrModel = (
   models: ModelOption[],
@@ -43,6 +42,7 @@ export function useModels({
   preferredEffort = null,
   selectionKey = null,
 }: UseModelsOptions) {
+  const { t } = useTranslation();
   const [models, setModels] = useState<ModelOption[]>([]);
   const [configModel, setConfigModel] = useState<string | null>(null);
   const [selectedModelId, setSelectedModelIdState] = useState<string | null>(null);
@@ -217,7 +217,9 @@ export function useModels({
           id: configModelFromConfig,
           model: configModelFromConfig,
           displayName: `${configModelFromConfig} (config)`,
-          description: CONFIG_MODEL_DESCRIPTION,
+          description: t(
+            (messages) => messages.settings.codexSection.configModelDescription,
+          ),
           supportedReasoningEfforts: [],
           defaultReasoningEffort: null,
           isDefault: false,
@@ -261,6 +263,7 @@ export function useModels({
     selectedEffort,
     selectedModelId,
     resolveEffort,
+    t,
     workspaceId,
   ]);
 

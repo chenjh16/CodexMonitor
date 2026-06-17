@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import Folder from "lucide-react/dist/esm/icons/folder";
 import GitBranch from "lucide-react/dist/esm/icons/git-branch";
 import ScrollText from "lucide-react/dist/esm/icons/scroll-text";
+import { useTranslation } from "@/i18n";
 
 export type PanelTabId = "git" | "files" | "prompts";
 
@@ -24,6 +25,7 @@ const defaultTabs: PanelTab[] = [
 ];
 
 export function PanelTabs({ active, onSelect, tabs = defaultTabs }: PanelTabsProps) {
+  const { t } = useTranslation();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeIndex = tabs.findIndex((tab) => tab.id === active);
   const focusableIndex = activeIndex >= 0 ? activeIndex : 0;
@@ -66,9 +68,22 @@ export function PanelTabs({ active, onSelect, tabs = defaultTabs }: PanelTabsPro
   };
 
   return (
-    <div className="panel-tabs" role="tablist" aria-label="Panel" aria-orientation="horizontal">
+    <div
+      className="panel-tabs"
+      role="tablist"
+      aria-label={t((messages) => messages.layout.panel)}
+      aria-orientation="horizontal"
+    >
       {tabs.map((tab, index) => {
         const isActive = active === tab.id;
+        const label =
+          tab.id === "git"
+            ? t((messages) => messages.layout.git)
+            : tab.id === "files"
+              ? t((messages) => messages.layout.files)
+              : tab.id === "prompts"
+                ? t((messages) => messages.layout.prompts)
+                : tab.label;
         return (
           <button
             key={tab.id}
@@ -82,8 +97,8 @@ export function PanelTabs({ active, onSelect, tabs = defaultTabs }: PanelTabsPro
             role="tab"
             aria-selected={isActive}
             tabIndex={index === focusableIndex ? 0 : -1}
-            aria-label={tab.label}
-            title={tab.label}
+            aria-label={label}
+            title={label}
           >
             <span className="panel-tab-icon" aria-hidden>
               {tab.icon}

@@ -5,6 +5,7 @@ import {
   SettingsToggleSwitch,
 } from "@/features/design-system/components/settings/SettingsPrimitives";
 import { formatDownloadSize } from "@utils/formatting";
+import { useTranslation } from "@/i18n";
 
 type DictationModelOption = {
   id: string;
@@ -40,16 +41,49 @@ export function SettingsDictationSection({
   onCancelDictationDownload,
   onRemoveDictationModel,
 }: SettingsDictationSectionProps) {
+  const { t } = useTranslation();
   const dictationProgress = dictationModelStatus?.progress ?? null;
+  const getDictationModelLabel = (model: DictationModelOption) => {
+    switch (model.id) {
+      case "tiny":
+        return t((messages) => messages.settings.dictation.models.tiny.label);
+      case "base":
+        return t((messages) => messages.settings.dictation.models.base.label);
+      case "small":
+        return t((messages) => messages.settings.dictation.models.small.label);
+      case "medium":
+        return t((messages) => messages.settings.dictation.models.medium.label);
+      case "large-v3":
+        return t((messages) => messages.settings.dictation.models.largeV3.label);
+      default:
+        return model.label;
+    }
+  };
+  const getDictationModelNote = (model: DictationModelOption) => {
+    switch (model.id) {
+      case "tiny":
+        return t((messages) => messages.settings.dictation.models.tiny.note);
+      case "base":
+        return t((messages) => messages.settings.dictation.models.base.note);
+      case "small":
+        return t((messages) => messages.settings.dictation.models.small.note);
+      case "medium":
+        return t((messages) => messages.settings.dictation.models.medium.note);
+      case "large-v3":
+        return t((messages) => messages.settings.dictation.models.largeV3.note);
+      default:
+        return model.note;
+    }
+  };
 
   return (
     <SettingsSection
-      title="Dictation"
-      subtitle="Enable microphone dictation with on-device transcription."
+      title={t((messages) => messages.settings.dictation.title)}
+      subtitle={t((messages) => messages.settings.dictation.subtitle)}
     >
       <SettingsToggleRow
-        title="Enable dictation"
-        subtitle="Downloads the selected Whisper model on first use."
+        title={t((messages) => messages.settings.dictation.enableTitle)}
+        subtitle={t((messages) => messages.settings.dictation.enableSubtitle)}
       >
         <SettingsToggleSwitch
           pressed={appSettings.dictationEnabled}
@@ -78,7 +112,7 @@ export function SettingsDictationSection({
       </SettingsToggleRow>
       <div className="settings-field">
         <label className="settings-field-label" htmlFor="dictation-model">
-          Dictation model
+          {t((messages) => messages.settings.dictation.model)}
         </label>
         <select
           id="dictation-model"
@@ -93,17 +127,20 @@ export function SettingsDictationSection({
         >
           {dictationModels.map((model) => (
             <option key={model.id} value={model.id}>
-              {model.label} ({model.size})
+              {getDictationModelLabel(model)} ({model.size})
             </option>
           ))}
         </select>
         <div className="settings-help">
-          {selectedDictationModel.note} Download size: {selectedDictationModel.size}.
+          {t((messages) => messages.settings.dictation.modelHelp, {
+            note: getDictationModelNote(selectedDictationModel),
+            size: selectedDictationModel.size,
+          })}
         </div>
       </div>
       <div className="settings-field">
         <label className="settings-field-label" htmlFor="dictation-language">
-          Preferred dictation language
+          {t((messages) => messages.settings.dictation.preferredLanguage)}
         </label>
         <select
           id="dictation-language"
@@ -116,33 +153,71 @@ export function SettingsDictationSection({
             })
           }
         >
-          <option value="">Auto-detect only</option>
-          <option value="en">English</option>
-          <option value="es">Spanish</option>
-          <option value="fr">French</option>
-          <option value="de">German</option>
-          <option value="it">Italian</option>
-          <option value="pt">Portuguese</option>
-          <option value="nl">Dutch</option>
-          <option value="sv">Swedish</option>
-          <option value="no">Norwegian</option>
-          <option value="da">Danish</option>
-          <option value="fi">Finnish</option>
-          <option value="pl">Polish</option>
-          <option value="tr">Turkish</option>
-          <option value="ru">Russian</option>
-          <option value="uk">Ukrainian</option>
-          <option value="ja">Japanese</option>
-          <option value="ko">Korean</option>
-          <option value="zh">Chinese</option>
+          <option value="">
+            {t((messages) => messages.settings.dictation.autoDetectOnly)}
+          </option>
+          <option value="en">
+            {t((messages) => messages.settings.dictation.languages.english)}
+          </option>
+          <option value="es">
+            {t((messages) => messages.settings.dictation.languages.spanish)}
+          </option>
+          <option value="fr">
+            {t((messages) => messages.settings.dictation.languages.french)}
+          </option>
+          <option value="de">
+            {t((messages) => messages.settings.dictation.languages.german)}
+          </option>
+          <option value="it">
+            {t((messages) => messages.settings.dictation.languages.italian)}
+          </option>
+          <option value="pt">
+            {t((messages) => messages.settings.dictation.languages.portuguese)}
+          </option>
+          <option value="nl">
+            {t((messages) => messages.settings.dictation.languages.dutch)}
+          </option>
+          <option value="sv">
+            {t((messages) => messages.settings.dictation.languages.swedish)}
+          </option>
+          <option value="no">
+            {t((messages) => messages.settings.dictation.languages.norwegian)}
+          </option>
+          <option value="da">
+            {t((messages) => messages.settings.dictation.languages.danish)}
+          </option>
+          <option value="fi">
+            {t((messages) => messages.settings.dictation.languages.finnish)}
+          </option>
+          <option value="pl">
+            {t((messages) => messages.settings.dictation.languages.polish)}
+          </option>
+          <option value="tr">
+            {t((messages) => messages.settings.dictation.languages.turkish)}
+          </option>
+          <option value="ru">
+            {t((messages) => messages.settings.dictation.languages.russian)}
+          </option>
+          <option value="uk">
+            {t((messages) => messages.settings.dictation.languages.ukrainian)}
+          </option>
+          <option value="ja">
+            {t((messages) => messages.settings.dictation.languages.japanese)}
+          </option>
+          <option value="ko">
+            {t((messages) => messages.settings.dictation.languages.korean)}
+          </option>
+          <option value="zh">
+            {t((messages) => messages.settings.dictation.languages.chinese)}
+          </option>
         </select>
         <div className="settings-help">
-          Auto-detect stays on; this nudges the decoder toward your preference.
+          {t((messages) => messages.settings.dictation.languageHelp)}
         </div>
       </div>
       <div className="settings-field">
         <label className="settings-field-label" htmlFor="dictation-hold-key">
-          Hold-to-dictate key
+          {t((messages) => messages.settings.dictation.holdKey)}
         </label>
         <select
           id="dictation-hold-key"
@@ -155,25 +230,33 @@ export function SettingsDictationSection({
             })
           }
         >
-          <option value="">Off</option>
+          <option value="">{t((messages) => messages.settings.dictation.off)}</option>
           <option value="alt">{optionKeyLabel}</option>
           <option value="shift">Shift</option>
           <option value="control">Control</option>
           <option value="meta">{metaKeyLabel}</option>
         </select>
         <div className="settings-help">
-          Hold the key to start dictation, release to stop and process.
+          {t((messages) => messages.settings.dictation.holdKeyHelp)}
         </div>
       </div>
       {dictationModelStatus && (
         <div className="settings-field">
-          <div className="settings-field-label">Model status ({selectedDictationModel.label})</div>
+          <div className="settings-field-label">
+            {t((messages) => messages.settings.dictation.modelStatus, {
+              model: selectedDictationModel.label,
+            })}
+          </div>
           <div className="settings-help">
-            {dictationModelStatus.state === "ready" && "Ready for dictation."}
-            {dictationModelStatus.state === "missing" && "Model not downloaded yet."}
-            {dictationModelStatus.state === "downloading" && "Downloading model..."}
+            {dictationModelStatus.state === "ready" &&
+              t((messages) => messages.settings.dictation.ready)}
+            {dictationModelStatus.state === "missing" &&
+              t((messages) => messages.settings.dictation.missing)}
+            {dictationModelStatus.state === "downloading" &&
+              t((messages) => messages.settings.dictation.downloading)}
             {dictationModelStatus.state === "error" &&
-              (dictationModelStatus.error ?? "Download error.")}
+              (dictationModelStatus.error ??
+                t((messages) => messages.settings.dictation.downloadError))}
           </div>
           {dictationProgress && (
             <div className="settings-download-progress">
@@ -203,7 +286,7 @@ export function SettingsDictationSection({
                 onClick={onDownloadDictationModel}
                 disabled={!onDownloadDictationModel}
               >
-                Download model
+                {t((messages) => messages.settings.dictation.downloadModel)}
               </button>
             )}
             {dictationModelStatus.state === "downloading" && (
@@ -213,7 +296,7 @@ export function SettingsDictationSection({
                 onClick={onCancelDictationDownload}
                 disabled={!onCancelDictationDownload}
               >
-                Cancel download
+                {t((messages) => messages.settings.dictation.cancelDownload)}
               </button>
             )}
             {dictationReady && (
@@ -223,7 +306,7 @@ export function SettingsDictationSection({
                 onClick={onRemoveDictationModel}
                 disabled={!onRemoveDictationModel}
               >
-                Remove model
+                {t((messages) => messages.settings.dictation.removeModel)}
               </button>
             )}
           </div>
