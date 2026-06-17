@@ -12,7 +12,10 @@ use crate::codex::home::resolve_workspace_codex_home;
 use crate::shared::process_core::kill_child_process_tree;
 use crate::shared::{git_core, worktree_core};
 use crate::storage::write_workspaces;
-use crate::types::{AppSettings, WorkspaceEntry, WorkspaceInfo, WorkspaceKind, WorkspaceSettings};
+use crate::types::{
+    AddRemoteHarnessWorkspaceInput, AppSettings, WorkspaceEntry, WorkspaceInfo, WorkspaceKind,
+    WorkspaceSettings,
+};
 use crate::utils::normalize_windows_namespace_path;
 
 use super::connect::{kill_session_by_id, take_live_shared_session, workspace_session_spawn_lock};
@@ -86,6 +89,141 @@ where
             let mut child = session.child.lock().await;
             kill_child_process_tree(&mut child).await;
         }
+        return Err(error);
+    }
+
+    session
+        .register_workspace_with_path(&entry.id, Some(&entry.path))
+        .await;
+    sessions.lock().await.insert(entry.id.clone(), session);
+
+    Ok(WorkspaceInfo {
+        id: entry.id,
+        name: entry.name,
+        path: entry.path,
+        connected: true,
+        kind: entry.kind,
+        parent_id: entry.parent_id,
+        worktree: entry.worktree,
+        settings: entry.settings,
+    })
+}
+
+#[allow(dead_code)]
+pub(crate) async fn add_remote_harness_workspace_core<F, Fut>(
+    input: AddRemoteHarnessWorkspaceInput,
+    workspaces: &Mutex<HashMap<String, WorkspaceEntry>>,
+    sessions: &Mutex<HashMap<String, Arc<WorkspaceSession>>>,
+    app_settings: &Mutex<AppSettings>,
+    storage_path: &PathBuf,
+    spawn_session: F,
+) -> Result<WorkspaceInfo, String>
+where
+    F: Fn(WorkspaceEntry, Option<String>, Option<String>, Option<PathBuf>) -> Fut,
+    Fut: Future<Output = Result<Arc<WorkspaceSession>, String>>,
+{
+    let local_project_path = normalize_workspace_path_input(&input.local_project_path);
+    if !local_project_path.is_dir() {
+        return Err("Local project path must be a folder.".to_string());
+    }
+
+    let remote_host = input.remote_host.trim().to_string();
+    if remote_host.is_empty() {
+        return Err("Remote SSH target is required.".to_string());
+    }
+
+    let remote_project_path = input.remote_project_path.trim().to_string();
+    if remote_project_path.is_empty() {
+        return Err("Remote mount path is required.".to_string());
+    }
+    if !remote_project_path.starts_with('/') && !remote_project_path.starts_with('~') {
+        return Err("Remote mount path must be absolute or start with ~/.".to_string());
+    }
+
+    let local_project = workspace_path_to_string(&local_project_path);
+    let name = local_project_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Remote Workspace")
+        .to_string();
+
+    let mut config = input.into_config();
+    config.local_project_path = local_project;
+    config.remote_host = remote_host;
+    config.remote_project_path = remote_project_path;
+    config.laptop_alias = config
+        .laptop_alias
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    config.local_ssh_user = config
+        .local_ssh_user
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    config.remote_codex_bin = config
+        .remote_codex_bin
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    config.remote_codex_args = config
+        .remote_codex_args
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    config.remote_codex_home = config
+        .remote_codex_home
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    config.mount_options = config
+        .mount_options
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+
+    let entry = WorkspaceEntry {
+        id: Uuid::new_v4().to_string(),
+        name: name.clone(),
+        path: config.remote_project_path.clone(),
+        kind: WorkspaceKind::Main,
+        parent_id: None,
+        worktree: None,
+        settings: WorkspaceSettings {
+            remote_harness: Some(config),
+            ..WorkspaceSettings::default()
+        },
+    };
+
+    let _spawn_guard = workspace_session_spawn_lock().lock().await;
+    let (default_bin, codex_args) = {
+        let settings = app_settings.lock().await;
+        (
+            settings.codex_bin.clone(),
+            resolve_workspace_codex_args(&entry, None, Some(&settings)),
+        )
+    };
+    let codex_home = resolve_workspace_codex_home(&entry, None);
+    let session = spawn_session(entry.clone(), default_bin, codex_args, codex_home).await?;
+
+    if let Err(error) = {
+        let mut workspaces = workspaces.lock().await;
+        workspaces.insert(entry.id.clone(), entry.clone());
+        let list: Vec<_> = workspaces.values().cloned().collect();
+        write_workspaces(storage_path, &list)
+    } {
+        {
+            let mut workspaces = workspaces.lock().await;
+            workspaces.remove(&entry.id);
+        }
+        let mut child = session.child.lock().await;
+        kill_child_process_tree(&mut child).await;
         return Err(error);
     }
 

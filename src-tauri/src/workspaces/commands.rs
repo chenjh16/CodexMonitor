@@ -22,7 +22,10 @@ use crate::git_utils::resolve_git_root;
 use crate::remote_backend;
 use crate::shared::{workspace_rpc, workspaces_core};
 use crate::state::AppState;
-use crate::types::{WorkspaceEntry, WorkspaceInfo, WorkspaceSettings, WorktreeSetupStatus};
+use crate::types::{
+    AddRemoteHarnessWorkspaceInput, WorkspaceEntry, WorkspaceInfo, WorkspaceSettings,
+    WorktreeSetupStatus,
+};
 
 fn spawn_with_app(
     app: &AppHandle,
@@ -163,6 +166,32 @@ pub(crate) async fn add_workspace(
 
     workspaces_core::add_workspace_core(
         path,
+        &state.workspaces,
+        &state.sessions,
+        &state.app_settings,
+        &state.storage_path,
+        |entry, default_bin, codex_args, codex_home| {
+            spawn_with_app(&app, entry, default_bin, codex_args, codex_home)
+        },
+    )
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn add_remote_harness_workspace(
+    input: AddRemoteHarnessWorkspaceInput,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<WorkspaceInfo, String> {
+    if remote_backend::is_remote_mode(&*state).await {
+        return Err(
+            "Remote harness workspaces are configured from the desktop client, not through the remote backend daemon."
+                .to_string(),
+        );
+    }
+
+    workspaces_core::add_remote_harness_workspace_core(
+        input,
         &state.workspaces,
         &state.sessions,
         &state.app_settings,

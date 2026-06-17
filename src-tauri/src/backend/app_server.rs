@@ -15,7 +15,7 @@ use tokio::time::timeout;
 use crate::backend::events::{AppServerEvent, EventSink};
 use crate::codex::args::parse_codex_args;
 use crate::shared::process_core::{kill_child_process_tree, tokio_command};
-use crate::types::WorkspaceEntry;
+use crate::types::{RemoteHarnessConfig, WorkspaceEntry};
 
 #[cfg(target_os = "windows")]
 use crate::shared::process_core::{build_cmd_c_command, resolve_windows_executable};
@@ -79,14 +79,12 @@ fn extract_related_thread_ids(value: &Value) -> Vec<String> {
         push_thread_id(out, record.get("id"));
         push_thread_id(
             out,
-            record
-                .get("thread")
-                .and_then(|thread| {
-                    thread
-                        .get("id")
-                        .or_else(|| thread.get("threadId"))
-                        .or_else(|| thread.get("thread_id"))
-                }),
+            record.get("thread").and_then(|thread| {
+                thread
+                    .get("id")
+                    .or_else(|| thread.get("threadId"))
+                    .or_else(|| thread.get("thread_id"))
+            }),
         );
     }
 
@@ -94,12 +92,15 @@ fn extract_related_thread_ids(value: &Value) -> Vec<String> {
         let Some(container) = container.and_then(|value| value.as_object()) else {
             return;
         };
-        push_thread_id(out, container.get("threadId").or_else(|| container.get("thread_id")));
         push_thread_id(
             out,
             container
-                .get("thread")
-                .and_then(|thread| thread.get("id")),
+                .get("threadId")
+                .or_else(|| container.get("thread_id")),
+        );
+        push_thread_id(
+            out,
+            container.get("thread").and_then(|thread| thread.get("id")),
         );
         push_thread_id(
             out,
@@ -149,7 +150,10 @@ fn extract_related_thread_ids(value: &Value) -> Vec<String> {
                 .or_else(|| container.get("agent_statuses")),
             out,
         );
-        if let Some(status_map) = container.get("statuses").and_then(|value| value.as_object()) {
+        if let Some(status_map) = container
+            .get("statuses")
+            .and_then(|value| value.as_object())
+        {
             out.extend(
                 status_map
                     .keys()
@@ -192,10 +196,8 @@ fn normalize_root_path(value: &str) -> String {
     }
 
     let bytes = normalized.as_bytes();
-    let is_drive_path = bytes.len() >= 3
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':'
-        && bytes[2] == b'/';
+    let is_drive_path =
+        bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'/';
     if is_drive_path || normalized.starts_with("//") {
         normalized.to_ascii_lowercase()
     } else {
@@ -697,6 +699,295 @@ pub(crate) fn build_codex_command_with_bin(
     Ok(command)
 }
 
+fn trim_option(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+}
+
+fn shell_quote(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "'\\''"))
+}
+
+fn toml_basic_string(value: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in value.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            ch if ch.is_control() => out.push(' '),
+            ch => out.push(ch),
+        }
+    }
+    out.push('"');
+    out
+}
+
+fn remote_harness_default_local_user() -> Option<String> {
+    for key in ["USER", "LOGNAME", "USERNAME"] {
+        if let Ok(value) = env::var(key) {
+            if !value.trim().is_empty() {
+                return Some(value.trim().to_string());
+            }
+        }
+    }
+    None
+}
+
+fn remote_harness_alias(entry: &WorkspaceEntry, config: &RemoteHarnessConfig) -> String {
+    trim_option(config.laptop_alias.as_deref()).unwrap_or_else(|| {
+        let suffix: String = entry.id.chars().take(8).collect();
+        format!("codex-monitor-local-{suffix}")
+    })
+}
+
+fn validate_remote_harness_alias(alias: &str) -> Result<(), String> {
+    if alias.is_empty() {
+        return Err("Laptop SSH alias is required.".to_string());
+    }
+    if !alias
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
+    {
+        return Err(
+            "Laptop SSH alias may only contain letters, numbers, dots, underscores, and hyphens."
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
+fn remote_harness_rule(
+    local_project_path: &str,
+    remote_mount_path: &str,
+    laptop_alias: &str,
+) -> String {
+    format!(
+        r#"# IMPORTANT - CodexMonitor Remote Harness
+
+You are running on the remote Codex host, but the repository is an sshfs mount of `{local_project_path}` from the user's local machine.
+
+Mandatory rule: every command that needs the project's runtime, toolchain, dependency manager, build output, test runner, linter, formatter, language server, debugger, code generator, database migration, git hook, `git commit`, or `git push` must run on the local machine through the reverse SSH alias `{laptop_alias}`.
+
+Use this form for project commands:
+
+    ssh -n {laptop_alias} 'cd {local_project_path} && <command>'
+
+For common tasks, prefer:
+
+    ssh -n {laptop_alias} 'cd {local_project_path} && npm test'
+    ssh -n {laptop_alias} 'cd {local_project_path} && npm run build'
+    ssh -n {laptop_alias} 'cd {local_project_path} && npm run lint'
+
+For long-running dev servers, allocate a TTY and forward the local port:
+
+    ssh -t -L 3000:127.0.0.1:3000 {laptop_alias} 'cd {local_project_path} && <dev server>'
+
+Safe actions on the remote host are limited to reading and editing files in `{remote_mount_path}`, read-only search, and read-only git inspection such as `git status`, `git diff`, and `git log`.
+
+Do not run installs, builds, tests, formatters, linters, or generated-code commands on the remote host. Those commands can pollute the mounted project with wrong-OS or wrong-architecture artifacts.
+"#
+    )
+}
+
+fn build_remote_harness_script(
+    entry: &WorkspaceEntry,
+    config: &RemoteHarnessConfig,
+    codex_args: Option<&str>,
+) -> Result<String, String> {
+    if !config.enabled {
+        return Err("Remote harness is disabled for this workspace.".to_string());
+    }
+
+    let local_project_path = config.local_project_path.trim();
+    let remote_project_path = config.remote_project_path.trim();
+    if local_project_path.is_empty() {
+        return Err("Local project path is required.".to_string());
+    }
+    if remote_project_path.is_empty() {
+        return Err("Remote mount path is required.".to_string());
+    }
+
+    let laptop_alias = remote_harness_alias(entry, config);
+    validate_remote_harness_alias(&laptop_alias)?;
+    let local_ssh_user = trim_option(config.local_ssh_user.as_deref())
+        .or_else(remote_harness_default_local_user)
+        .ok_or_else(|| "Local SSH user is required for reverse SSH.".to_string())?;
+    let reverse_port = config.reverse_port.unwrap_or(4022);
+    let mount_options = trim_option(config.mount_options.as_deref()).unwrap_or_else(|| {
+        "reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,follow_symlinks".to_string()
+    });
+    let remote_codex_bin =
+        trim_option(config.remote_codex_bin.as_deref()).unwrap_or_else(|| "codex".to_string());
+
+    let mut remote_codex_args = Vec::new();
+    remote_codex_args.extend(parse_codex_args(codex_args)?);
+    if let Some(args) = trim_option(config.remote_codex_args.as_deref()) {
+        remote_codex_args.extend(parse_codex_args(Some(&args))?);
+    }
+
+    let rule = remote_harness_rule(local_project_path, remote_project_path, &laptop_alias);
+    let developer_instructions = format!("developer_instructions={}", toml_basic_string(&rule));
+    remote_codex_args.push("-c".to_string());
+    remote_codex_args.push(developer_instructions);
+    if config.allow_bypass_sandbox {
+        remote_codex_args.push("--dangerously-bypass-approvals-and-sandbox".to_string());
+    } else {
+        remote_codex_args.push("-s".to_string());
+        remote_codex_args.push("workspace-write".to_string());
+        remote_codex_args.push("-c".to_string());
+        remote_codex_args.push("sandbox_workspace_write.network_access=true".to_string());
+        remote_codex_args.push("-c".to_string());
+        remote_codex_args.push("sandbox_workspace_write.writable_roots=[\"~/.ssh\"]".to_string());
+    }
+    remote_codex_args.push("app-server".to_string());
+
+    let codex_command = std::iter::once(shell_quote(&remote_codex_bin))
+        .chain(remote_codex_args.iter().map(|arg| shell_quote(arg)))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let codex_home_export = trim_option(config.remote_codex_home.as_deref())
+        .map(|path| format!("export CODEX_HOME={}\n", shell_quote(&path)))
+        .unwrap_or_default();
+
+    let rule_file_name = format!(
+        "{}.rule.md",
+        entry
+            .id
+            .replace(|ch: char| !ch.is_ascii_alphanumeric(), "_")
+    );
+
+    Ok(format!(
+        r###"set -eu
+REMOTE_MP={remote_mp}
+LOCAL_PROJECT={local_project}
+LAPTOP_ALIAS={laptop_alias}
+LOCAL_SSH_USER={local_ssh_user}
+REVERSE_PORT={reverse_port}
+MOUNT_OPTIONS={mount_options}
+RULE_FILE="$HOME/.remote-harness/codex-monitor/{rule_file_name}"
+KNOWN_HOSTS_FILE="$HOME/.ssh/known_hosts_$LAPTOP_ALIAS"
+
+log() {{ printf '%s\n' "$*" >&2; }}
+is_mounted() {{
+  if command -v mountpoint >/dev/null 2>&1; then
+    mountpoint -q "$REMOTE_MP"
+    return $?
+  fi
+  if command -v findmnt >/dev/null 2>&1; then
+    findmnt -M "$REMOTE_MP" >/dev/null 2>&1
+    return $?
+  fi
+  grep -qs " $REMOTE_MP " /proc/mounts 2>/dev/null
+}}
+
+mkdir -p "$REMOTE_MP" "$(dirname "$RULE_FILE")" "$HOME/.ssh"
+chmod 700 "$HOME/.ssh" 2>/dev/null || true
+touch "$HOME/.ssh/config"
+chmod 600 "$HOME/.ssh/config" 2>/dev/null || true
+
+BEGIN_MARK="# >>> CodexMonitor remote-harness $LAPTOP_ALIAS"
+END_MARK="# <<< CodexMonitor remote-harness $LAPTOP_ALIAS"
+CONFIG_TMP="$HOME/.ssh/config.codex-monitor.$$"
+awk -v begin="$BEGIN_MARK" -v end="$END_MARK" '
+  $0 == begin {{ skip=1; next }}
+  $0 == end {{ skip=0; next }}
+  skip != 1 {{ print }}
+' "$HOME/.ssh/config" > "$CONFIG_TMP" 2>/dev/null || cp "$HOME/.ssh/config" "$CONFIG_TMP"
+cat >> "$CONFIG_TMP" <<EOF
+$BEGIN_MARK
+Host $LAPTOP_ALIAS
+  HostName 127.0.0.1
+  Port $REVERSE_PORT
+  User $LOCAL_SSH_USER
+  UserKnownHostsFile $KNOWN_HOSTS_FILE
+  StrictHostKeyChecking accept-new
+  ServerAliveInterval 15
+  ServerAliveCountMax 3
+$END_MARK
+EOF
+mv "$CONFIG_TMP" "$HOME/.ssh/config"
+
+if is_mounted; then
+  if ls "$REMOTE_MP" >/dev/null 2>&1; then
+    log "remote-harness: using existing mount $REMOTE_MP"
+  else
+    log "remote-harness: stale mount detected at $REMOTE_MP; attempting unmount"
+    fusermount -u "$REMOTE_MP" >/dev/null 2>&1 || umount "$REMOTE_MP" >/dev/null 2>&1 || true
+  fi
+fi
+
+if ! is_mounted; then
+  if [ "$(find "$REMOTE_MP" -mindepth 1 -maxdepth 1 2>/dev/null | head -n 1)" ]; then
+    log "remote-harness: remote mount path is not empty: $REMOTE_MP"
+    exit 17
+  fi
+  if ! command -v sshfs >/dev/null 2>&1; then
+    log "remote-harness: sshfs is required on the remote host"
+    exit 127
+  fi
+  log "remote-harness: mounting $LOCAL_PROJECT at $REMOTE_MP through $LAPTOP_ALIAS"
+  sshfs "$LAPTOP_ALIAS:$LOCAL_PROJECT" "$REMOTE_MP" -o "$MOUNT_OPTIONS"
+fi
+
+cat > "$RULE_FILE" <<'CODEX_MONITOR_REMOTE_HARNESS_RULE'
+{rule}
+CODEX_MONITOR_REMOTE_HARNESS_RULE
+
+cd "$REMOTE_MP"
+{codex_home_export}
+log "remote-harness: starting remote codex app-server in $REMOTE_MP"
+exec {codex_command}
+"###,
+        remote_mp = shell_quote(remote_project_path),
+        local_project = shell_quote(local_project_path),
+        laptop_alias = shell_quote(&laptop_alias),
+        local_ssh_user = shell_quote(&local_ssh_user),
+        reverse_port = reverse_port,
+        mount_options = shell_quote(&mount_options),
+        rule_file_name = rule_file_name,
+        rule = rule.trim_end(),
+        codex_home_export = codex_home_export,
+        codex_command = codex_command,
+    ))
+}
+
+fn build_remote_harness_ssh_command(
+    entry: &WorkspaceEntry,
+    config: &RemoteHarnessConfig,
+    codex_args: Option<&str>,
+) -> Result<Command, String> {
+    let remote_host = config.remote_host.trim();
+    if remote_host.is_empty() {
+        return Err("Remote SSH target is required.".to_string());
+    }
+    if remote_host.starts_with('-') {
+        return Err("Remote SSH target must be a host or SSH config alias.".to_string());
+    }
+    let reverse_port = config.reverse_port.unwrap_or(4022);
+    let script = build_remote_harness_script(entry, config, codex_args)?;
+    let remote_command = format!("sh -lc {}", shell_quote(&script));
+    let mut command = tokio_command("ssh");
+    command.args([
+        "-T",
+        "-o",
+        "ExitOnForwardFailure=yes",
+        "-o",
+        "ServerAliveInterval=15",
+        "-o",
+        "ServerAliveCountMax=3",
+        "-R",
+        &format!("127.0.0.1:{reverse_port}:127.0.0.1:22"),
+        remote_host,
+        &remote_command,
+    ]);
+    Ok(command)
+}
+
 pub(crate) async fn check_codex_installation(
     codex_bin: Option<String>,
 ) -> Result<Option<String>, String> {
@@ -754,18 +1045,27 @@ pub(crate) async fn spawn_workspace_session<E: EventSink>(
     client_version: String,
     event_sink: E,
 ) -> Result<Arc<WorkspaceSession>, String> {
-    let codex_bin = default_codex_bin;
-    let _ = check_codex_installation(codex_bin.clone()).await?;
-
-    let mut command = build_codex_command_with_bin(
-        codex_bin,
-        codex_args.as_deref(),
-        vec!["app-server".to_string()],
-    )?;
-    command.current_dir(&entry.path);
-    if let Some(path) = codex_home.as_ref() {
-        command.env("CODEX_HOME", path);
-    }
+    let mut command = if let Some(config) = entry
+        .settings
+        .remote_harness
+        .as_ref()
+        .filter(|config| config.enabled)
+    {
+        build_remote_harness_ssh_command(&entry, config, codex_args.as_deref())?
+    } else {
+        let codex_bin = default_codex_bin;
+        let _ = check_codex_installation(codex_bin.clone()).await?;
+        let mut command = build_codex_command_with_bin(
+            codex_bin,
+            codex_args.as_deref(),
+            vec!["app-server".to_string()],
+        )?;
+        command.current_dir(&entry.path);
+        if let Some(path) = codex_home.as_ref() {
+            command.env("CODEX_HOME", path);
+        }
+        command
+    };
     command.stdin(std::process::Stdio::piped());
     command.stdout(std::process::Stdio::piped());
     command.stderr(std::process::Stdio::piped());
@@ -903,12 +1203,20 @@ pub(crate) async fn spawn_workspace_session<E: EventSink>(
                         .and_then(Value::as_str)
                         .unwrap_or("hide");
                     if action.eq_ignore_ascii_case("hide") {
-                        session_clone.hidden_thread_ids.lock().await.insert(tid.clone());
+                        session_clone
+                            .hidden_thread_ids
+                            .lock()
+                            .await
+                            .insert(tid.clone());
                     }
                 } else if method_name == Some("thread/started")
                     && thread_started_is_memory_consolidation(&value)
                 {
-                    session_clone.hidden_thread_ids.lock().await.insert(tid.clone());
+                    session_clone
+                        .hidden_thread_ids
+                        .lock()
+                        .await
+                        .insert(tid.clone());
                     let payload = AppServerEvent {
                         workspace_id: routed_workspace_id.clone(),
                         message: json!({
@@ -1105,13 +1413,47 @@ pub(crate) async fn spawn_workspace_session<E: EventSink>(
 #[cfg(test)]
 mod tests {
     use super::{
-        build_initialize_params, extract_related_thread_ids, extract_thread_entries_from_thread_list_result,
-        extract_thread_id, normalize_root_path, resolve_workspace_for_cwd,
-        should_suppress_hidden_thread_event, source_subagent_kind,
-        thread_started_is_memory_consolidation,
+        build_initialize_params, build_remote_harness_script, extract_related_thread_ids,
+        extract_thread_entries_from_thread_list_result, extract_thread_id, normalize_root_path,
+        resolve_workspace_for_cwd, should_suppress_hidden_thread_event, source_subagent_kind,
+        thread_started_is_memory_consolidation, toml_basic_string,
     };
-    use std::collections::HashMap;
+    use crate::types::{RemoteHarnessConfig, WorkspaceEntry, WorkspaceKind, WorkspaceSettings};
     use serde_json::json;
+    use std::collections::HashMap;
+
+    fn remote_harness_fixture() -> (WorkspaceEntry, RemoteHarnessConfig) {
+        let config = RemoteHarnessConfig {
+            enabled: true,
+            local_project_path: "/Users/substance/project".to_string(),
+            remote_host: "intellios@168.119.12.251".to_string(),
+            remote_project_path: "/home/intellios/project-c/test/project".to_string(),
+            laptop_alias: Some("codex-monitor-local".to_string()),
+            local_ssh_user: Some("substance".to_string()),
+            reverse_port: Some(4022),
+            remote_codex_bin: Some("codex".to_string()),
+            remote_codex_args: Some("--model gpt-5.1-codex-max".to_string()),
+            remote_codex_home: Some("/home/intellios/.codex".to_string()),
+            mount_options: Some(
+                "reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,follow_symlinks"
+                    .to_string(),
+            ),
+            allow_bypass_sandbox: false,
+        };
+        let entry = WorkspaceEntry {
+            id: "ws-remote.123".to_string(),
+            name: "project".to_string(),
+            path: config.remote_project_path.clone(),
+            kind: WorkspaceKind::Main,
+            parent_id: None,
+            worktree: None,
+            settings: WorkspaceSettings {
+                remote_harness: Some(config.clone()),
+                ..WorkspaceSettings::default()
+            },
+        };
+        (entry, config)
+    }
 
     #[test]
     fn extract_thread_id_reads_camel_case() {
@@ -1153,6 +1495,53 @@ mod tests {
                 .and_then(|value| value.as_bool()),
             Some(true)
         );
+    }
+
+    #[test]
+    fn toml_basic_string_escapes_quotes_backslashes_and_control_chars() {
+        assert_eq!(
+            toml_basic_string("quote \" slash \\ newline\n"),
+            "\"quote \\\" slash \\\\ newline\\n\""
+        );
+        assert_eq!(toml_basic_string("bad\u{0007}char"), "\"bad char\"");
+    }
+
+    #[test]
+    fn remote_harness_script_mounts_project_and_starts_app_server() {
+        let (entry, config) = remote_harness_fixture();
+        let script = build_remote_harness_script(&entry, &config, Some("--reasoning-effort high"))
+            .expect("build remote harness script");
+
+        assert!(script
+            .contains(r#"RULE_FILE="$HOME/.remote-harness/codex-monitor/ws_remote_123.rule.md""#));
+        assert!(script
+            .contains(r#"sshfs "$LAPTOP_ALIAS:$LOCAL_PROJECT" "$REMOTE_MP" -o "$MOUNT_OPTIONS""#));
+        assert!(script.contains(r#"KNOWN_HOSTS_FILE="$HOME/.ssh/known_hosts_$LAPTOP_ALIAS""#));
+        assert!(script.contains("Host $LAPTOP_ALIAS"));
+        assert!(script.contains("Port $REVERSE_PORT"));
+        assert!(script.contains("UserKnownHostsFile $KNOWN_HOSTS_FILE"));
+        assert!(script.contains("developer_instructions="));
+        assert!(script
+            .contains("ssh -n codex-monitor-local 'cd /Users/substance/project && <command>'"));
+        assert!(script.contains("sandbox_workspace_write.network_access=true"));
+        assert!(script.contains("sandbox_workspace_write.writable_roots=[\"~/.ssh\"]"));
+        assert!(script.contains("exec 'codex' "));
+        assert!(script.contains("'--reasoning-effort'"));
+        assert!(script.contains("'high'"));
+        assert!(script.contains("'--model'"));
+        assert!(script.contains("'gpt-5.1-codex-max'"));
+        assert!(script.contains("'app-server'"));
+    }
+
+    #[test]
+    fn remote_harness_script_can_use_bypass_sandbox() {
+        let (entry, mut config) = remote_harness_fixture();
+        config.allow_bypass_sandbox = true;
+        let script = build_remote_harness_script(&entry, &config, None)
+            .expect("build remote harness script");
+
+        assert!(script.contains("--dangerously-bypass-approvals-and-sandbox"));
+        assert!(!script.contains(" -s workspace-write "));
     }
 
     #[test]
@@ -1365,8 +1754,14 @@ mod tests {
 
     #[test]
     fn hidden_thread_suppression_allows_rpc_responses() {
-        assert!(!should_suppress_hidden_thread_event(Some("thread/archived"), true));
-        assert!(!should_suppress_hidden_thread_event(Some("thread/updated"), true));
+        assert!(!should_suppress_hidden_thread_event(
+            Some("thread/archived"),
+            true
+        ));
+        assert!(!should_suppress_hidden_thread_event(
+            Some("thread/updated"),
+            true
+        ));
         assert!(!should_suppress_hidden_thread_event(None, true));
     }
 

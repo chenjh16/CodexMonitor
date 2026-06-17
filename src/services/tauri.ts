@@ -3,6 +3,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import type { Options as NotificationOptions } from "@tauri-apps/plugin-notification";
 import type {
   AppSettings,
+  AddRemoteHarnessWorkspaceInput,
   CodexUpdateResult,
   CodexDoctorResult,
   DictationModelStatus,
@@ -261,6 +262,12 @@ export async function getConfigModel(workspaceId: string): Promise<string | null
 
 export async function addWorkspace(path: string): Promise<WorkspaceInfo> {
   return invoke<WorkspaceInfo>("add_workspace", { path });
+}
+
+export async function addRemoteHarnessWorkspace(
+  input: AddRemoteHarnessWorkspaceInput,
+): Promise<WorkspaceInfo> {
+  return invoke<WorkspaceInfo>("add_remote_harness_workspace", { input });
 }
 
 export async function addWorkspaceFromGitUrl(

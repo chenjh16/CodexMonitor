@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AppSettings,
+  AddRemoteHarnessWorkspaceInput,
   DebugEntry,
   WorkspaceGroup,
   WorkspaceInfo,
@@ -43,6 +44,10 @@ export type UseWorkspacesResult = {
     targetFolderName?: string | null,
     options?: { activate?: boolean },
   ) => Promise<WorkspaceInfo | null>;
+  addRemoteHarnessWorkspace: (
+    input: AddRemoteHarnessWorkspaceInput,
+    options?: { activate?: boolean },
+  ) => Promise<WorkspaceInfo | null>;
   addWorkspacesFromPaths: (paths: string[]) => Promise<AddWorkspacesFromPathsResult>;
   filterWorkspacePaths: (paths: string[]) => Promise<string[]>;
   addCloneAgent: (source: WorkspaceInfo, copyName: string, copiesFolder: string) => Promise<WorkspaceInfo | null>;
@@ -82,6 +87,7 @@ export function useWorkspaces(options: UseWorkspacesOptions = {}): UseWorkspaces
   const {
     addWorkspaceFromPath,
     addWorkspaceFromGitUrl,
+    addRemoteHarnessWorkspace,
     addWorkspacesFromPaths,
     connectWorkspace,
     filterWorkspacePaths,
@@ -177,6 +183,7 @@ export function useWorkspaces(options: UseWorkspacesOptions = {}): UseWorkspaces
     setActiveWorkspaceId,
     addWorkspaceFromPath,
     addWorkspaceFromGitUrl,
+    addRemoteHarnessWorkspace,
     addWorkspacesFromPaths,
     filterWorkspacePaths,
     addCloneAgent,

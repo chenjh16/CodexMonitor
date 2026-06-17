@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ask, message } from "@tauri-apps/plugin-dialog";
-import type { WorkspaceInfo } from "../../../types";
+import type { AddRemoteHarnessWorkspaceInput, WorkspaceInfo } from "../../../types";
 import { isMobilePlatform } from "../../../utils/platformPaths";
-import { pickWorkspacePaths } from "../../../services/tauri";
+import { pickWorkspacePath, pickWorkspacePaths } from "../../../services/tauri";
 import type { AddWorkspacesFromPathsResult } from "../../workspaces/hooks/useWorkspaceCrud";
+import { countLabel, createTranslator, type Translator } from "@/i18n";
 
 const RECENT_REMOTE_WORKSPACE_PATHS_STORAGE_KEY = "mobile-remote-workspace-recent-paths";
 const RECENT_REMOTE_WORKSPACE_PATHS_LIMIT = 5;
@@ -95,7 +96,46 @@ type MobileRemoteWorkspacePathPromptState = {
   recentPaths: string[];
 } | null;
 
-export function useWorkspaceDialogs() {
+export type AddWorkspaceSubmission =
+  | { mode: "local"; paths: string[] }
+  | { mode: "remoteHarness"; input: AddRemoteHarnessWorkspaceInput };
+
+export type AddWorkspacePromptState = {
+  mode: "local" | "remoteHarness";
+  localPaths: string;
+  localProjectPath: string;
+  remoteHost: string;
+  remoteProjectPath: string;
+  laptopAlias: string;
+  localSshUser: string;
+  reversePort: string;
+  remoteCodexBin: string;
+  remoteCodexArgs: string;
+  remoteCodexHome: string;
+  mountOptions: string;
+  allowBypassSandbox: boolean;
+  error: string | null;
+  isSubmitting: boolean;
+} | null;
+
+const DEFAULT_REMOTE_HARNESS_PORT = "4022";
+const DEFAULT_REMOTE_HARNESS_ALIAS = "codex-monitor-local";
+const DEFAULT_REMOTE_HARNESS_MOUNT_OPTIONS =
+  "reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,follow_symlinks";
+const fallbackTranslator = createTranslator("system").t;
+
+type UseWorkspaceDialogsOptions = {
+  t?: Translator;
+};
+
+export function useWorkspaceDialogs({
+  t = fallbackTranslator,
+}: UseWorkspaceDialogsOptions = {}) {
+  const [addWorkspacePrompt, setAddWorkspacePrompt] =
+    useState<AddWorkspacePromptState>(null);
+  const addWorkspacePromptResolveRef = useRef<
+    ((submission: AddWorkspaceSubmission | null) => void) | null
+  >(null);
   const [recentMobileRemoteWorkspacePaths, setRecentMobileRemoteWorkspacePaths] = useState<
     string[]
   >(() => loadRecentRemoteWorkspacePaths());
@@ -104,6 +144,189 @@ export function useWorkspaceDialogs() {
   const mobileRemoteWorkspacePathResolveRef = useRef<((paths: string[]) => void) | null>(
     null,
   );
+
+  const resolveAddWorkspaceRequest = useCallback(
+    (submission: AddWorkspaceSubmission | null) => {
+      const resolve = addWorkspacePromptResolveRef.current;
+      addWorkspacePromptResolveRef.current = null;
+      if (resolve) {
+        resolve(submission);
+      }
+    },
+    [],
+  );
+
+  const requestAddWorkspace = useCallback(() => {
+    if (addWorkspacePromptResolveRef.current) {
+      resolveAddWorkspaceRequest(null);
+    }
+    setAddWorkspacePrompt({
+      mode: "local",
+      localPaths: "",
+      localProjectPath: "",
+      remoteHost: "",
+      remoteProjectPath: "",
+      laptopAlias: DEFAULT_REMOTE_HARNESS_ALIAS,
+      localSshUser: "",
+      reversePort: DEFAULT_REMOTE_HARNESS_PORT,
+      remoteCodexBin: "codex",
+      remoteCodexArgs: "",
+      remoteCodexHome: "",
+      mountOptions: DEFAULT_REMOTE_HARNESS_MOUNT_OPTIONS,
+      allowBypassSandbox: false,
+      error: null,
+      isSubmitting: false,
+    });
+    return new Promise<AddWorkspaceSubmission | null>((resolve) => {
+      addWorkspacePromptResolveRef.current = resolve;
+    });
+  }, [resolveAddWorkspaceRequest]);
+
+  const updateAddWorkspacePrompt = useCallback(
+    (patch: Partial<NonNullable<AddWorkspacePromptState>>) => {
+      setAddWorkspacePrompt((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...patch,
+              error: patch.error === undefined ? null : patch.error,
+            }
+          : prev,
+      );
+    },
+    [],
+  );
+
+  const chooseAddWorkspaceLocalPaths = useCallback(async () => {
+    const paths = await pickWorkspacePaths();
+    if (paths.length === 0) {
+      return;
+    }
+    setAddWorkspacePrompt((prev) =>
+      prev
+        ? {
+            ...prev,
+            localPaths: paths.join("\n"),
+            error: null,
+          }
+        : prev,
+    );
+  }, []);
+
+  const chooseAddWorkspaceRemoteLocalProject = useCallback(async () => {
+    const path = await pickWorkspacePath();
+    if (!path) {
+      return;
+    }
+    setAddWorkspacePrompt((prev) =>
+      prev
+        ? {
+            ...prev,
+            localProjectPath: path,
+            error: null,
+          }
+        : prev,
+    );
+  }, []);
+
+  const cancelAddWorkspacePrompt = useCallback(() => {
+    setAddWorkspacePrompt(null);
+    resolveAddWorkspaceRequest(null);
+  }, [resolveAddWorkspaceRequest]);
+
+  const submitAddWorkspacePrompt = useCallback(() => {
+    if (!addWorkspacePrompt) {
+      return;
+    }
+    if (addWorkspacePrompt.mode === "local") {
+      const paths = parseWorkspacePathInput(addWorkspacePrompt.localPaths);
+      if (paths.length === 0) {
+        setAddWorkspacePrompt((prev) =>
+          prev
+            ? {
+                ...prev,
+                error: t((messages) => messages.addWorkspace.errors.chooseLocalFolder),
+              }
+            : prev,
+        );
+        return;
+      }
+      setAddWorkspacePrompt(null);
+      resolveAddWorkspaceRequest({ mode: "local", paths });
+      return;
+    }
+
+    const localProjectPath = addWorkspacePrompt.localProjectPath.trim();
+    const remoteHost = addWorkspacePrompt.remoteHost.trim();
+    const remoteProjectPath = addWorkspacePrompt.remoteProjectPath.trim();
+    const reversePortText = addWorkspacePrompt.reversePort.trim();
+    const reversePort = Number.parseInt(reversePortText, 10);
+    if (!localProjectPath) {
+      setAddWorkspacePrompt((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: t((messages) => messages.addWorkspace.errors.chooseRemoteLocalProject),
+            }
+          : prev,
+      );
+      return;
+    }
+    if (!remoteHost) {
+      setAddWorkspacePrompt((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: t((messages) => messages.addWorkspace.errors.remoteSshTargetRequired),
+            }
+          : prev,
+      );
+      return;
+    }
+    if (!remoteProjectPath) {
+      setAddWorkspacePrompt((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: t((messages) => messages.addWorkspace.errors.remoteMountPathRequired),
+            }
+          : prev,
+      );
+      return;
+    }
+    if (!Number.isInteger(reversePort) || reversePort < 1 || reversePort > 65535) {
+      setAddWorkspacePrompt((prev) =>
+        prev
+          ? {
+              ...prev,
+              error: t((messages) => messages.addWorkspace.errors.reversePortRange),
+            }
+          : prev,
+      );
+      return;
+    }
+
+    setAddWorkspacePrompt((prev) =>
+      prev ? { ...prev, isSubmitting: true, error: null } : prev,
+    );
+    resolveAddWorkspaceRequest({
+      mode: "remoteHarness",
+      input: {
+        localProjectPath,
+        remoteHost,
+        remoteProjectPath,
+        laptopAlias: addWorkspacePrompt.laptopAlias.trim() || null,
+        localSshUser: addWorkspacePrompt.localSshUser.trim() || null,
+        reversePort,
+        remoteCodexBin: addWorkspacePrompt.remoteCodexBin.trim() || null,
+        remoteCodexArgs: addWorkspacePrompt.remoteCodexArgs.trim() || null,
+        remoteCodexHome: addWorkspacePrompt.remoteCodexHome.trim() || null,
+        mountOptions: addWorkspacePrompt.mountOptions.trim() || null,
+        allowBypassSandbox: addWorkspacePrompt.allowBypassSandbox,
+      },
+    });
+    setAddWorkspacePrompt(null);
+  }, [addWorkspacePrompt, resolveAddWorkspaceRequest, t]);
 
   const resolveMobileRemoteWorkspacePathRequest = useCallback((paths: string[]) => {
     const resolve = mobileRemoteWorkspacePathResolveRef.current;
@@ -184,7 +407,7 @@ export function useWorkspaceDialogs() {
         prev
           ? {
               ...prev,
-              error: "Enter at least one absolute directory path.",
+              error: t((messages) => messages.addWorkspace.errors.absolutePathRequired),
             }
           : prev,
       );
@@ -192,13 +415,14 @@ export function useWorkspaceDialogs() {
     }
     setMobileRemoteWorkspacePathPrompt(null);
     resolveMobileRemoteWorkspacePathRequest(paths);
-  }, [mobileRemoteWorkspacePathPrompt, resolveMobileRemoteWorkspacePathRequest]);
+  }, [mobileRemoteWorkspacePathPrompt, resolveMobileRemoteWorkspacePathRequest, t]);
 
   useEffect(() => {
     return () => {
+      resolveAddWorkspaceRequest(null);
       resolveMobileRemoteWorkspacePathRequest([]);
     };
-  }, [resolveMobileRemoteWorkspacePathRequest]);
+  }, [resolveAddWorkspaceRequest, resolveMobileRemoteWorkspacePathRequest]);
 
   const requestWorkspacePaths = useCallback(async (backendMode?: string) => {
     if (isMobilePlatform() && backendMode === "remote") {
@@ -218,113 +442,158 @@ export function useWorkspaceDialogs() {
       }
 
       const lines: string[] = [];
+      const workspaceLabel = (count: number) =>
+        countLabel(
+          count,
+          (messages) => messages.addWorkspace.result.workspaceOne,
+          (messages) => messages.addWorkspace.result.workspaceOther,
+          t,
+        );
+      const pathLabel = (count: number) =>
+        countLabel(
+          count,
+          (messages) => messages.addWorkspace.result.pathOne,
+          (messages) => messages.addWorkspace.result.pathOther,
+          t,
+        );
       lines.push(
-        `Added ${result.added.length} workspace${result.added.length === 1 ? "" : "s"}.`,
+        t((messages) => messages.addWorkspace.result.addedWorkspaces, {
+          count: result.added.length,
+          workspace: workspaceLabel(result.added.length),
+        }),
       );
       if (result.skippedExisting.length > 0) {
         lines.push(
-          `Skipped ${result.skippedExisting.length} already added workspace${
-            result.skippedExisting.length === 1 ? "" : "s"
-          }.`,
+          t((messages) => messages.addWorkspace.result.skippedExisting, {
+            count: result.skippedExisting.length,
+            workspace: workspaceLabel(result.skippedExisting.length),
+          }),
         );
       }
       if (result.skippedInvalid.length > 0) {
         lines.push(
-          `Skipped ${result.skippedInvalid.length} invalid path${
-            result.skippedInvalid.length === 1 ? "" : "s"
-          } (not a folder).`,
+          t((messages) => messages.addWorkspace.result.skippedInvalid, {
+            count: result.skippedInvalid.length,
+            path: pathLabel(result.skippedInvalid.length),
+          }),
         );
       }
       if (result.failures.length > 0) {
         lines.push(
-          `Failed to add ${result.failures.length} workspace${
-            result.failures.length === 1 ? "" : "s"
-          }.`,
+          t((messages) => messages.addWorkspace.result.failedToAdd, {
+            count: result.failures.length,
+            workspace: workspaceLabel(result.failures.length),
+          }),
         );
         const details = result.failures
           .slice(0, 3)
           .map(({ path, message: failureMessage }) => `- ${path}: ${failureMessage}`);
         if (result.failures.length > 3) {
-          details.push(`- …and ${result.failures.length - 3} more`);
+          details.push(
+            `- ${t((messages) => messages.addWorkspace.result.andMore, {
+              count: result.failures.length - 3,
+            })}`,
+          );
         }
         lines.push("");
-        lines.push("Failures:");
+        lines.push(t((messages) => messages.addWorkspace.result.failures));
         lines.push(...details);
       }
 
       const title =
         result.failures.length > 0
-          ? "Some workspaces failed to add"
-          : "Some workspaces were skipped";
+          ? t((messages) => messages.addWorkspace.result.failedTitle)
+          : t((messages) => messages.addWorkspace.result.skippedTitle);
       await message(lines.join("\n"), {
         title,
         kind: result.failures.length > 0 ? "error" : "warning",
       });
     },
-    [],
+    [t],
   );
 
   const confirmWorkspaceRemoval = useCallback(
     async (workspaces: WorkspaceInfo[], workspaceId: string) => {
       const workspace = workspaces.find((entry) => entry.id === workspaceId);
-      const workspaceName = workspace?.name || "this workspace";
+      const workspaceName =
+        workspace?.name || t((messages) => messages.addWorkspace.removal.thisWorkspace);
       const worktreeCount = workspaces.filter(
         (entry) => entry.parentId === workspaceId,
       ).length;
+      const worktreeLabel = countLabel(
+        worktreeCount,
+        (messages) => messages.addWorkspace.removal.worktreeOne,
+        (messages) => messages.addWorkspace.removal.worktreeOther,
+        t,
+      );
       const detail =
         worktreeCount > 0
-          ? `\n\nThis will also delete ${worktreeCount} worktree${
-              worktreeCount === 1 ? "" : "s"
-            } on disk.`
+          ? t((messages) => messages.addWorkspace.removal.deleteWorkspaceWorktreesDetail, {
+              count: worktreeCount,
+              worktree: worktreeLabel,
+            })
           : "";
 
       return ask(
-        `Are you sure you want to delete "${workspaceName}"?\n\nThis will remove the workspace from CodexMonitor.${detail}`,
+        t((messages) => messages.addWorkspace.removal.deleteWorkspacePrompt, {
+          name: workspaceName,
+          detail,
+        }),
         {
-          title: "Delete Workspace",
+          title: t((messages) => messages.addWorkspace.removal.deleteWorkspaceTitle),
           kind: "warning",
-          okLabel: "Delete",
-          cancelLabel: "Cancel",
+          okLabel: t((messages) => messages.common.delete),
+          cancelLabel: t((messages) => messages.common.cancel),
         },
       );
     },
-    [],
+    [t],
   );
 
   const confirmWorktreeRemoval = useCallback(
     async (workspaces: WorkspaceInfo[], workspaceId: string) => {
       const workspace = workspaces.find((entry) => entry.id === workspaceId);
-      const workspaceName = workspace?.name || "this worktree";
+      const workspaceName =
+        workspace?.name || t((messages) => messages.addWorkspace.removal.thisWorktree);
       return ask(
-        `Are you sure you want to delete "${workspaceName}"?\n\nThis will close the agent, remove its worktree, and delete it from CodexMonitor.`,
+        t((messages) => messages.addWorkspace.removal.deleteWorktreePrompt, {
+          name: workspaceName,
+        }),
         {
-          title: "Delete Worktree",
+          title: t((messages) => messages.addWorkspace.removal.deleteWorktreeTitle),
           kind: "warning",
-          okLabel: "Delete",
-          cancelLabel: "Cancel",
+          okLabel: t((messages) => messages.common.delete),
+          cancelLabel: t((messages) => messages.common.cancel),
         },
       );
     },
-    [],
+    [t],
   );
 
   const showWorkspaceRemovalError = useCallback(async (error: unknown) => {
     const errorMessage = error instanceof Error ? error.message : String(error);
     await message(errorMessage, {
-      title: "Delete workspace failed",
+      title: t((messages) => messages.addWorkspace.removal.deleteWorkspaceFailed),
       kind: "error",
     });
-  }, []);
+  }, [t]);
 
   const showWorktreeRemovalError = useCallback(async (error: unknown) => {
     const errorMessage = error instanceof Error ? error.message : String(error);
     await message(errorMessage, {
-      title: "Delete worktree failed",
+      title: t((messages) => messages.addWorkspace.removal.deleteWorktreeFailed),
       kind: "error",
     });
-  }, []);
+  }, [t]);
 
   return {
+    addWorkspacePrompt,
+    requestAddWorkspace,
+    updateAddWorkspacePrompt,
+    chooseAddWorkspaceLocalPaths,
+    chooseAddWorkspaceRemoteLocalProject,
+    cancelAddWorkspacePrompt,
+    submitAddWorkspacePrompt,
     requestWorkspacePaths,
     mobileRemoteWorkspacePathPrompt,
     updateMobileRemoteWorkspacePathInput,

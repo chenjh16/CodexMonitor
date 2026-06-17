@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::Arc;
+use std::sync::OnceLock;
 
 use tokio::sync::Mutex;
 
@@ -12,7 +12,7 @@ use crate::codex::home::resolve_workspace_codex_home;
 use crate::shared::process_core::kill_child_process_tree;
 use crate::types::{AppSettings, WorkspaceEntry};
 
-use super::helpers::resolve_entry_and_parent;
+use super::helpers::{resolve_entry_and_parent, workspace_uses_remote_harness};
 
 static CONNECT_WORKSPACE_SPAWN_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -73,15 +73,17 @@ where
         }
         remove_session_references(sessions, &existing_for_entry).await;
     }
-    if let Some(existing_session) = take_live_shared_session(sessions).await {
-        existing_session
-            .register_workspace_with_path(&entry.id, Some(&entry.path))
-            .await;
-        sessions
-            .lock()
-            .await
-            .insert(entry.id.clone(), existing_session);
-        return Ok(());
+    if !workspace_uses_remote_harness(&entry) {
+        if let Some(existing_session) = take_live_shared_session(sessions).await {
+            existing_session
+                .register_workspace_with_path(&entry.id, Some(&entry.path))
+                .await;
+            sessions
+                .lock()
+                .await
+                .insert(entry.id.clone(), existing_session);
+            return Ok(());
+        }
     }
     let (default_bin, codex_args) = {
         let settings = app_settings.lock().await;

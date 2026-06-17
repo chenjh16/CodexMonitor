@@ -196,6 +196,7 @@ pub fn run() {
             workspaces::list_workspaces,
             workspaces::is_workspace_path_dir,
             workspaces::add_workspace,
+            workspaces::add_remote_harness_workspace,
             workspaces::add_workspace_from_git_url,
             workspaces::add_clone,
             workspaces::add_worktree,

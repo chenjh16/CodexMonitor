@@ -86,6 +86,14 @@ pub(crate) fn workspace_path_to_string(path: &PathBuf) -> String {
     normalize_windows_namespace_path(&path.to_string_lossy())
 }
 
+pub(crate) fn workspace_uses_remote_harness(entry: &WorkspaceEntry) -> bool {
+    entry
+        .settings
+        .remote_harness
+        .as_ref()
+        .is_some_and(|config| config.enabled)
+}
+
 pub(crate) async fn list_workspaces_core(
     workspaces: &Mutex<HashMap<String, WorkspaceEntry>>,
     sessions: &Mutex<HashMap<String, Arc<WorkspaceSession>>>,

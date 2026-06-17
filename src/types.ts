@@ -8,6 +8,36 @@ export type WorkspaceSettings = {
   launchScripts?: LaunchScriptEntry[] | null;
   worktreeSetupScript?: string | null;
   worktreesFolder?: string | null;
+  remoteHarness?: RemoteHarnessConfig | null;
+};
+
+export type RemoteHarnessConfig = {
+  enabled: boolean;
+  localProjectPath: string;
+  remoteHost: string;
+  remoteProjectPath: string;
+  laptopAlias?: string | null;
+  localSshUser?: string | null;
+  reversePort?: number | null;
+  remoteCodexBin?: string | null;
+  remoteCodexArgs?: string | null;
+  remoteCodexHome?: string | null;
+  mountOptions?: string | null;
+  allowBypassSandbox?: boolean;
+};
+
+export type AddRemoteHarnessWorkspaceInput = {
+  localProjectPath: string;
+  remoteHost: string;
+  remoteProjectPath: string;
+  laptopAlias?: string | null;
+  localSshUser?: string | null;
+  reversePort?: number | null;
+  remoteCodexBin?: string | null;
+  remoteCodexArgs?: string | null;
+  remoteCodexHome?: string | null;
+  mountOptions?: string | null;
+  allowBypassSandbox?: boolean;
 };
 
 export type LaunchScriptIconId =

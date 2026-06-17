@@ -73,6 +73,12 @@ type UseMainAppModalsArgs = {
     persistProjectCopiesFolder: (groupId: string, copiesFolder: string) => Promise<void>;
     onCompactActivate?: () => void;
     onWorkspacePromptError: (message: string, kind: "worktree" | "clone") => void;
+    addWorkspacePrompt: AppModalsProps["addWorkspacePrompt"];
+    updateAddWorkspacePrompt: AppModalsProps["onAddWorkspacePromptChange"];
+    chooseAddWorkspaceLocalPaths: () => void;
+    chooseAddWorkspaceRemoteLocalProject: () => void;
+    cancelAddWorkspacePrompt: () => void;
+    submitAddWorkspacePrompt: () => void;
     mobileRemoteWorkspacePathPrompt: AppModalsProps["mobileRemoteWorkspacePathPrompt"];
     updateMobileRemoteWorkspacePathInput: (value: string) => void;
     appendMobileRemoteWorkspacePathFromRecent: (path: string) => void;
@@ -228,6 +234,12 @@ type BuildAppModalsPropsArgs = {
   onClonePromptClearCopiesFolder: () => void;
   onClonePromptCancel: () => void;
   onClonePromptConfirm: () => void;
+  addWorkspacePrompt: AppModalsProps["addWorkspacePrompt"];
+  onAddWorkspacePromptChange: AppModalsProps["onAddWorkspacePromptChange"];
+  onAddWorkspacePromptChooseLocalPaths: () => void;
+  onAddWorkspacePromptChooseRemoteLocalProject: () => void;
+  onAddWorkspacePromptCancel: () => void;
+  onAddWorkspacePromptConfirm: () => void;
   workspaceFromUrl: AppModalsProps["workspaceFromUrlPrompt"] extends null
     ? never
     : Pick<
@@ -287,6 +299,12 @@ function buildAppModalsProps({
   onClonePromptClearCopiesFolder,
   onClonePromptCancel,
   onClonePromptConfirm,
+  addWorkspacePrompt,
+  onAddWorkspacePromptChange,
+  onAddWorkspacePromptChooseLocalPaths,
+  onAddWorkspacePromptChooseRemoteLocalProject,
+  onAddWorkspacePromptCancel,
+  onAddWorkspacePromptConfirm,
   workspaceFromUrl,
   mobileRemoteWorkspacePathPrompt,
   onMobileRemoteWorkspacePathPromptChange,
@@ -333,6 +351,12 @@ function buildAppModalsProps({
     onClonePromptClearCopiesFolder,
     onClonePromptCancel,
     onClonePromptConfirm,
+    addWorkspacePrompt,
+    onAddWorkspacePromptChange,
+    onAddWorkspacePromptChooseLocalPaths,
+    onAddWorkspacePromptChooseRemoteLocalProject,
+    onAddWorkspacePromptCancel,
+    onAddWorkspacePromptConfirm,
     ...workspaceFromUrl,
     mobileRemoteWorkspacePathPrompt,
     onMobileRemoteWorkspacePathPromptChange,
@@ -494,6 +518,14 @@ export function useMainAppModals({
         onClonePromptClearCopiesFolder: clearCloneCopiesFolder,
         onClonePromptCancel: cancelClonePrompt,
         onClonePromptConfirm: confirmClonePrompt,
+        addWorkspacePrompt: workspacePrompts.addWorkspacePrompt,
+        onAddWorkspacePromptChange: workspacePrompts.updateAddWorkspacePrompt,
+        onAddWorkspacePromptChooseLocalPaths:
+          workspacePrompts.chooseAddWorkspaceLocalPaths,
+        onAddWorkspacePromptChooseRemoteLocalProject:
+          workspacePrompts.chooseAddWorkspaceRemoteLocalProject,
+        onAddWorkspacePromptCancel: workspacePrompts.cancelAddWorkspacePrompt,
+        onAddWorkspacePromptConfirm: workspacePrompts.submitAddWorkspacePrompt,
         workspaceFromUrl: workspacePrompts.workspaceFromUrl,
         mobileRemoteWorkspacePathPrompt:
           workspacePrompts.mobileRemoteWorkspacePathPrompt,

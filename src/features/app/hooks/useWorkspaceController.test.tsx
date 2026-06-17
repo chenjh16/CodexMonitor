@@ -63,6 +63,7 @@ const workspaceTwo: WorkspaceInfo = {
 const baseAppSettings = {
   codexBin: null,
   backendMode: "local",
+  languagePreference: "system",
   workspaceGroups: [],
 } as unknown as AppSettings;
 
@@ -91,9 +92,22 @@ describe("useWorkspaceController dialogs", () => {
       await Promise.resolve();
     });
 
+    let addPromise: Promise<WorkspaceInfo | null> = Promise.resolve(null);
+    await act(async () => {
+      addPromise = result.current.addWorkspace();
+    });
+
+    await act(async () => {
+      await result.current.chooseAddWorkspaceLocalPaths();
+    });
+
+    await act(async () => {
+      result.current.submitAddWorkspacePrompt();
+    });
+
     let added: WorkspaceInfo | null = null;
     await act(async () => {
-      added = await result.current.addWorkspace();
+      added = await addPromise;
     });
 
     expect(added).toMatchObject({ id: workspaceTwo.id });
@@ -158,15 +172,17 @@ describe("useWorkspaceController dialogs", () => {
       addPromise = result.current.addWorkspace();
     });
 
-    expect(result.current.mobileRemoteWorkspacePathPrompt).not.toBeNull();
+    expect(result.current.addWorkspacePrompt).not.toBeNull();
     expect(pickWorkspacePaths).not.toHaveBeenCalled();
 
     await act(async () => {
-      result.current.updateMobileRemoteWorkspacePathInput("/srv/codex-monitor");
+      result.current.updateAddWorkspacePrompt({
+        localPaths: "/srv/codex-monitor",
+      });
     });
 
     await act(async () => {
-      result.current.submitMobileRemoteWorkspacePathPrompt();
+      result.current.submitAddWorkspacePrompt();
     });
 
     let added: WorkspaceInfo | null = null;
@@ -176,7 +192,7 @@ describe("useWorkspaceController dialogs", () => {
 
     expect(added).toMatchObject({ id: workspaceOne.id });
     expect(isWorkspacePathDir).toHaveBeenCalledWith("/srv/codex-monitor");
-    expect(result.current.mobileRemoteWorkspacePathPrompt).toBeNull();
+    expect(result.current.addWorkspacePrompt).toBeNull();
     expect(window.localStorage.getItem("mobile-remote-workspace-recent-paths")).toBe(
       JSON.stringify(["/tmp/ws-1"]),
     );
@@ -205,8 +221,9 @@ describe("useWorkspaceController dialogs", () => {
       await Promise.resolve();
     });
 
+    let pathsPromise: Promise<string[]> = Promise.resolve([]);
     await act(async () => {
-      void result.current.addWorkspace();
+      pathsPromise = result.current.requestWorkspacePaths("remote");
     });
 
     expect(result.current.mobileRemoteWorkspacePathPrompt?.recentPaths).toEqual([
@@ -230,6 +247,11 @@ describe("useWorkspaceController dialogs", () => {
     expect(result.current.mobileRemoteWorkspacePathPrompt?.value).toBe(
       "/srv/one\n/srv/two",
     );
+
+    await act(async () => {
+      result.current.submitMobileRemoteWorkspacePathPrompt();
+    });
+    await expect(pathsPromise).resolves.toEqual(["/srv/one", "/srv/two"]);
   });
 
   it("accepts quoted mobile remote paths", async () => {
@@ -253,9 +275,9 @@ describe("useWorkspaceController dialogs", () => {
       await Promise.resolve();
     });
 
-    let addPromise: Promise<WorkspaceInfo | null> = Promise.resolve(null);
+    let pathsPromise: Promise<string[]> = Promise.resolve([]);
     await act(async () => {
-      addPromise = result.current.addWorkspace();
+      pathsPromise = result.current.requestWorkspacePaths("remote");
     });
 
     await act(async () => {
@@ -266,10 +288,6 @@ describe("useWorkspaceController dialogs", () => {
       result.current.submitMobileRemoteWorkspacePathPrompt();
     });
 
-    await act(async () => {
-      await addPromise;
-    });
-
-    expect(isWorkspacePathDir).toHaveBeenCalledWith("~/dev/personal");
+    await expect(pathsPromise).resolves.toEqual(["~/dev/personal"]);
   });
 });

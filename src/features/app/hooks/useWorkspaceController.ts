@@ -1,9 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useWorkspaces } from "../../workspaces/hooks/useWorkspaces";
 import type { AppSettings, WorkspaceInfo } from "../../../types";
 import type { DebugEntry } from "../../../types";
 import { useWorkspaceDialogs } from "./useWorkspaceDialogs";
 import { isMobilePlatform } from "../../../utils/platformPaths";
+import { createTranslator } from "@/i18n";
 
 type WorkspaceControllerOptions = {
   appSettings: AppSettings;
@@ -24,12 +25,24 @@ export function useWorkspaceController({
 
   const {
     workspaces,
+    addRemoteHarnessWorkspace: addRemoteHarnessWorkspaceCore,
     addWorkspacesFromPaths: addWorkspacesFromPathsCore,
     removeWorkspace: removeWorkspaceCore,
     removeWorktree: removeWorktreeCore,
   } = workspaceCore;
+  const workspaceDialogTranslator = useMemo(
+    () => createTranslator(appSettings.languagePreference).t,
+    [appSettings.languagePreference],
+  );
 
   const {
+    addWorkspacePrompt,
+    requestAddWorkspace,
+    updateAddWorkspacePrompt,
+    chooseAddWorkspaceLocalPaths,
+    chooseAddWorkspaceRemoteLocalProject,
+    cancelAddWorkspacePrompt,
+    submitAddWorkspacePrompt,
     requestWorkspacePaths,
     mobileRemoteWorkspacePathPrompt,
     updateMobileRemoteWorkspacePathInput,
@@ -42,7 +55,7 @@ export function useWorkspaceController({
     confirmWorktreeRemoval,
     showWorkspaceRemovalError,
     showWorktreeRemovalError,
-  } = useWorkspaceDialogs();
+  } = useWorkspaceDialogs({ t: workspaceDialogTranslator });
 
   const runAddWorkspacesFromPaths = useCallback(
     async (
@@ -72,15 +85,23 @@ export function useWorkspaceController({
   );
 
   const addWorkspace = useCallback(async (): Promise<WorkspaceInfo | null> => {
-    const paths = await requestWorkspacePaths(appSettings.backendMode);
-    if (paths.length === 0) {
+    const submission = await requestAddWorkspace();
+    if (!submission) {
       return null;
     }
-    const result = await runAddWorkspacesFromPaths(paths, {
+    if (submission.mode === "remoteHarness") {
+      return addRemoteHarnessWorkspaceCore(submission.input);
+    }
+    const result = await runAddWorkspacesFromPaths(submission.paths, {
       rememberMobileRemoteRecents: isMobilePlatform() && appSettings.backendMode === "remote",
     });
     return result.firstAdded;
-  }, [appSettings.backendMode, requestWorkspacePaths, runAddWorkspacesFromPaths]);
+  }, [
+    addRemoteHarnessWorkspaceCore,
+    appSettings.backendMode,
+    requestAddWorkspace,
+    runAddWorkspacesFromPaths,
+  ]);
 
   const removeWorkspace = useCallback(
     async (workspaceId: string) => {
@@ -116,6 +137,13 @@ export function useWorkspaceController({
     ...workspaceCore,
     addWorkspace,
     addWorkspacesFromPaths,
+    addWorkspacePrompt,
+    updateAddWorkspacePrompt,
+    chooseAddWorkspaceLocalPaths,
+    chooseAddWorkspaceRemoteLocalProject,
+    cancelAddWorkspacePrompt,
+    submitAddWorkspacePrompt,
+    requestWorkspacePaths,
     mobileRemoteWorkspacePathPrompt,
     updateMobileRemoteWorkspacePathInput,
     cancelMobileRemoteWorkspacePathPrompt,

@@ -29,6 +29,11 @@ const WorkspaceFromUrlPrompt = lazy(() =>
     default: module.WorkspaceFromUrlPrompt,
   })),
 );
+const AddWorkspacePrompt = lazy(() =>
+  import("../../workspaces/components/AddWorkspacePrompt").then((module) => ({
+    default: module.AddWorkspacePrompt,
+  })),
+);
 const MobileRemoteWorkspacePrompt = lazy(() =>
   import("../../workspaces/components/MobileRemoteWorkspacePrompt").then((module) => ({
     default: module.MobileRemoteWorkspacePrompt,
@@ -58,6 +63,7 @@ type MobileRemoteWorkspacePathPromptState = {
   error: string | null;
   recentPaths: string[];
 } | null;
+type AddWorkspacePromptState = import("../hooks/useWorkspaceDialogs").AddWorkspacePromptState;
 
 export type AppModalsProps = {
   renamePrompt: RenamePromptState;
@@ -93,6 +99,14 @@ export type AppModalsProps = {
   onClonePromptClearCopiesFolder: () => void;
   onClonePromptCancel: () => void;
   onClonePromptConfirm: () => void;
+  addWorkspacePrompt: AddWorkspacePromptState;
+  onAddWorkspacePromptChange: (
+    patch: Partial<NonNullable<AddWorkspacePromptState>>,
+  ) => void;
+  onAddWorkspacePromptChooseLocalPaths: () => void;
+  onAddWorkspacePromptChooseRemoteLocalProject: () => void;
+  onAddWorkspacePromptCancel: () => void;
+  onAddWorkspacePromptConfirm: () => void;
   workspaceFromUrlPrompt: WorkspaceFromUrlPromptState;
   workspaceFromUrlCanSubmit: boolean;
   onWorkspaceFromUrlPromptUrlChange: (value: string) => void;
@@ -147,6 +161,12 @@ export const AppModals = memo(function AppModals({
   onClonePromptClearCopiesFolder,
   onClonePromptCancel,
   onClonePromptConfirm,
+  addWorkspacePrompt,
+  onAddWorkspacePromptChange,
+  onAddWorkspacePromptChooseLocalPaths,
+  onAddWorkspacePromptChooseRemoteLocalProject,
+  onAddWorkspacePromptCancel,
+  onAddWorkspacePromptConfirm,
   workspaceFromUrlPrompt,
   workspaceFromUrlCanSubmit,
   onWorkspaceFromUrlPromptUrlChange,
@@ -247,6 +267,18 @@ export const AppModals = memo(function AppModals({
             onClearCopiesFolder={onClonePromptClearCopiesFolder}
             onCancel={onClonePromptCancel}
             onConfirm={onClonePromptConfirm}
+          />
+        </Suspense>
+      )}
+      {addWorkspacePrompt && (
+        <Suspense fallback={null}>
+          <AddWorkspacePrompt
+            prompt={addWorkspacePrompt}
+            onChange={onAddWorkspacePromptChange}
+            onChooseLocalPaths={onAddWorkspacePromptChooseLocalPaths}
+            onChooseRemoteLocalProject={onAddWorkspacePromptChooseRemoteLocalProject}
+            onCancel={onAddWorkspacePromptCancel}
+            onConfirm={onAddWorkspacePromptConfirm}
           />
         </Suspense>
       )}

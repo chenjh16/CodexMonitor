@@ -1,0 +1,133 @@
+.add-workspace-modal-card {
+  width: min(760px, calc(100vw - 24px));
+  max-height: min(820px, calc(100vh - 36px));
+  border-radius: 16px;
+  background: var(--surface-sidebar-opaque);
+  overflow: hidden;
+}
+
+.add-workspace-modal-content {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  max-height: inherit;
+  overflow-y: auto;
+}
+
+.add-workspace-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.add-workspace-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: 12px;
+  background: var(--ds-surface-muted);
+}
+
+.add-workspace-mode-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ds-text-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-workspace-mode-switch button:hover {
+  color: var(--ds-text);
+  background: var(--surface-control-hover);
+}
+
+.add-workspace-mode-switch button.is-active {
+  color: var(--ds-text-strong);
+  border-color: var(--ds-border);
+  background: var(--ds-surface);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.add-workspace-mode-switch svg {
+  width: 15px;
+  height: 15px;
+}
+
+.add-workspace-section {
+  display: grid;
+  gap: 10px;
+}
+
+.add-workspace-path-row,
+.add-workspace-inline-field {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.add-workspace-path-row .ds-modal-button,
+.add-workspace-inline-field .ds-modal-button {
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+.add-workspace-paths-textarea {
+  min-height: 128px;
+}
+
+.add-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 12px;
+}
+
+.add-workspace-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.add-workspace-field-wide {
+  grid-column: 1 / -1;
+}
+
+.add-workspace-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: 10px;
+  color: var(--ds-text-subtle);
+  background: var(--ds-surface-muted);
+  font-size: 12px;
+}
+
+.add-workspace-check-row input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent, #7c8cff);
+}
+
+@media (max-width: 680px) {
+  .add-workspace-grid,
+  .add-workspace-mode-switch {
+    grid-template-columns: 1fr;
+  }
+
+  .add-workspace-path-row,
+  .add-workspace-inline-field {
+    flex-direction: column;
+  }
+}

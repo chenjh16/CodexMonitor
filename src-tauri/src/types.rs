@@ -331,6 +331,8 @@ pub(crate) struct WorkspaceSettings {
     pub(crate) worktree_setup_script: Option<String>,
     #[serde(default, rename = "worktreesFolder")]
     pub(crate) worktrees_folder: Option<String>,
+    #[serde(default, rename = "remoteHarness")]
+    pub(crate) remote_harness: Option<RemoteHarnessConfig>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -340,6 +342,75 @@ pub(crate) struct LaunchScriptEntry {
     pub(crate) icon: String,
     #[serde(default)]
     pub(crate) label: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RemoteHarnessConfig {
+    #[serde(default)]
+    pub(crate) enabled: bool,
+    pub(crate) local_project_path: String,
+    pub(crate) remote_host: String,
+    pub(crate) remote_project_path: String,
+    #[serde(default)]
+    pub(crate) laptop_alias: Option<String>,
+    #[serde(default)]
+    pub(crate) local_ssh_user: Option<String>,
+    #[serde(default)]
+    pub(crate) reverse_port: Option<u16>,
+    #[serde(default)]
+    pub(crate) remote_codex_bin: Option<String>,
+    #[serde(default)]
+    pub(crate) remote_codex_args: Option<String>,
+    #[serde(default)]
+    pub(crate) remote_codex_home: Option<String>,
+    #[serde(default)]
+    pub(crate) mount_options: Option<String>,
+    #[serde(default)]
+    pub(crate) allow_bypass_sandbox: bool,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct AddRemoteHarnessWorkspaceInput {
+    pub(crate) local_project_path: String,
+    pub(crate) remote_host: String,
+    pub(crate) remote_project_path: String,
+    #[serde(default)]
+    pub(crate) laptop_alias: Option<String>,
+    #[serde(default)]
+    pub(crate) local_ssh_user: Option<String>,
+    #[serde(default)]
+    pub(crate) reverse_port: Option<u16>,
+    #[serde(default)]
+    pub(crate) remote_codex_bin: Option<String>,
+    #[serde(default)]
+    pub(crate) remote_codex_args: Option<String>,
+    #[serde(default)]
+    pub(crate) remote_codex_home: Option<String>,
+    #[serde(default)]
+    pub(crate) mount_options: Option<String>,
+    #[serde(default)]
+    pub(crate) allow_bypass_sandbox: bool,
+}
+
+impl AddRemoteHarnessWorkspaceInput {
+    pub(crate) fn into_config(self) -> RemoteHarnessConfig {
+        RemoteHarnessConfig {
+            enabled: true,
+            local_project_path: self.local_project_path,
+            remote_host: self.remote_host,
+            remote_project_path: self.remote_project_path,
+            laptop_alias: self.laptop_alias,
+            local_ssh_user: self.local_ssh_user,
+            reverse_port: self.reverse_port,
+            remote_codex_bin: self.remote_codex_bin,
+            remote_codex_args: self.remote_codex_args,
+            remote_codex_home: self.remote_codex_home,
+            mount_options: self.mount_options,
+            allow_bypass_sandbox: self.allow_bypass_sandbox,
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

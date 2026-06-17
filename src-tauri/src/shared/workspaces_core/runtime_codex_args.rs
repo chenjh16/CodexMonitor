@@ -13,7 +13,7 @@ use crate::shared::process_core::kill_child_process_tree;
 use crate::types::{AppSettings, WorkspaceEntry};
 
 use super::connect::workspace_session_spawn_lock;
-use super::helpers::resolve_entry_and_parent;
+use super::helpers::{resolve_entry_and_parent, workspace_uses_remote_harness};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -54,11 +54,16 @@ where
 
     // If we are not connected, we can't respawn. Treat this as a no-op success; callers
     // should call again after connecting.
+    let uses_remote_harness = workspace_uses_remote_harness(&entry);
     let (workspace_connected, current_session) = {
         let sessions = sessions.lock().await;
         (
             sessions.contains_key(&entry.id),
-            sessions.values().next().cloned(),
+            if uses_remote_harness {
+                sessions.get(&entry.id).cloned()
+            } else {
+                sessions.values().next().cloned()
+            },
         )
     };
     if !workspace_connected {
@@ -85,6 +90,21 @@ where
     let codex_home = resolve_workspace_codex_home(&entry, parent_entry.as_ref());
     let new_session =
         spawn_session(entry.clone(), default_bin, target_args.clone(), codex_home).await?;
+    if uses_remote_harness {
+        new_session
+            .register_workspace_with_path(&entry.id, Some(&entry.path))
+            .await;
+        {
+            let mut sessions = sessions.lock().await;
+            sessions.insert(entry.id.clone(), Arc::clone(&new_session));
+        }
+        let mut child = current_session.child.lock().await;
+        kill_child_process_tree(&mut child).await;
+        return Ok(WorkspaceRuntimeCodexArgsResult {
+            applied_codex_args: target_args,
+            respawned: true,
+        });
+    }
     let workspace_ids = {
         let mut sessions = sessions.lock().await;
         let keys: Vec<String> = sessions.keys().cloned().collect();
@@ -129,8 +149,8 @@ where
 mod tests {
     use super::*;
 
-    use std::process::Stdio;
     use std::collections::HashSet;
+    use std::process::Stdio;
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
     use tokio::process::Command;

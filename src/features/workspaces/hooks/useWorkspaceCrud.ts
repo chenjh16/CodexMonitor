@@ -1,10 +1,16 @@
 import { useCallback } from "react";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import * as Sentry from "@sentry/react";
-import type { DebugEntry, WorkspaceInfo, WorkspaceSettings } from "../../../types";
+import type {
+  AddRemoteHarnessWorkspaceInput,
+  DebugEntry,
+  WorkspaceInfo,
+  WorkspaceSettings,
+} from "../../../types";
 import { normalizeRootPath } from "../../threads/utils/threadNormalize";
 import {
   addWorkspace as addWorkspaceService,
+  addRemoteHarnessWorkspace as addRemoteHarnessWorkspaceService,
   addWorkspaceFromGitUrl as addWorkspaceFromGitUrlService,
   connectWorkspace as connectWorkspaceService,
   isWorkspacePathDir as isWorkspacePathDirService,
@@ -12,6 +18,7 @@ import {
   removeWorkspace as removeWorkspaceService,
   updateWorkspaceSettings as updateWorkspaceSettingsService,
 } from "../../../services/tauri";
+import { useTranslation } from "@/i18n";
 
 type UseWorkspaceCrudOptions = {
   onDebug?: (entry: DebugEntry) => void;
@@ -96,6 +103,7 @@ export function useWorkspaceCrud({
   workspaceSettingsRef,
   setHasLoaded,
 }: UseWorkspaceCrudOptions) {
+  const { t } = useTranslation();
   const refreshWorkspaces = useCallback(async () => {
     try {
       const entries = await listWorkspaces();
@@ -167,10 +175,12 @@ export function useWorkspaceCrud({
       const trimmedDestination = destinationPath.trim();
       const trimmedFolderName = targetFolderName?.trim() || null;
       if (!trimmedUrl) {
-        throw new Error("Remote Git URL is required.");
+        throw new Error(t((messages) => messages.workspaceErrors.remoteGitUrlRequired));
       }
       if (!trimmedDestination) {
-        throw new Error("Destination folder is required.");
+        throw new Error(
+          t((messages) => messages.workspaceErrors.destinationFolderRequired),
+        );
       }
       const shouldActivate = options?.activate !== false;
       onDebug?.({
@@ -201,6 +211,47 @@ export function useWorkspaceCrud({
           timestamp: Date.now(),
           source: "error",
           label: "workspace/add-from-url error",
+          payload: error instanceof Error ? error.message : String(error),
+        });
+        throw error;
+      }
+    },
+    [onDebug, setActiveWorkspaceId, setWorkspaces, t],
+  );
+
+  const addRemoteHarnessWorkspace = useCallback(
+    async (input: AddRemoteHarnessWorkspaceInput, options?: { activate?: boolean }) => {
+      const shouldActivate = options?.activate !== false;
+      onDebug?.({
+        id: `${Date.now()}-client-add-remote-harness-workspace`,
+        timestamp: Date.now(),
+        source: "client",
+        label: "workspace/add-remote-harness",
+        payload: {
+          remoteHost: input.remoteHost,
+          remoteProjectPath: input.remoteProjectPath,
+          localProjectPath: input.localProjectPath,
+        },
+      });
+      try {
+        const workspace = await addRemoteHarnessWorkspaceService(input);
+        setWorkspaces((prev) => [...prev, workspace]);
+        if (shouldActivate) {
+          setActiveWorkspaceId(workspace.id);
+        }
+        Sentry.metrics.count("workspace_added", 1, {
+          attributes: {
+            workspace_id: workspace.id,
+            workspace_kind: "remote_harness",
+          },
+        });
+        return workspace;
+      } catch (error) {
+        onDebug?.({
+          id: `${Date.now()}-client-add-remote-harness-workspace-error`,
+          timestamp: Date.now(),
+          source: "error",
+          label: "workspace/add-remote-harness error",
           payload: error instanceof Error ? error.message : String(error),
         });
         throw error;
@@ -373,7 +424,7 @@ export function useWorkspaceCrud({
       const currentSettings =
         workspaceSettingsRef.current.get(workspaceId) ?? currentWorkspace?.settings ?? null;
       if (!currentWorkspace || !currentSettings) {
-        throw new Error("workspace not found");
+        throw new Error(t((messages) => messages.workspaceErrors.workspaceNotFound));
       }
       const previousSettings = currentSettings;
       const nextSettings = { ...currentSettings, ...patch };
@@ -412,7 +463,7 @@ export function useWorkspaceCrud({
         throw error;
       }
     },
-    [onDebug, setWorkspaces, workspaces, workspaceSettingsRef],
+    [onDebug, setWorkspaces, t, workspaces, workspaceSettingsRef],
   );
 
   const removeWorkspace = useCallback(
@@ -458,6 +509,7 @@ export function useWorkspaceCrud({
 
   return {
     addWorkspaceFromPath,
+    addRemoteHarnessWorkspace,
     addWorkspaceFromGitUrl,
     addWorkspacesFromPaths,
     connectWorkspace,
